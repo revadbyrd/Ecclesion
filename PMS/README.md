@@ -9,23 +9,50 @@ importance (Eisenhower matrix), and schedule focused time blocks.
 | Website | `web/` | Vite + React + TypeScript |
 | Mobile app | `mobile/` | Expo (React Native) + TypeScript |
 
+## Projects and tasks
+Two separate but connected levels, each with its own QUIT code, due date and status code:
+
+| | Project | Task |
+|---|---|---|
+| What it is | The overall category | A step-by-step activity inside one project |
+| Belongs to | nothing | exactly one project |
+| QUIT code | yes | yes |
+| Due date | yes | yes |
+| Estimated completion date | no | yes (flagged ⚠ when later than the due date) |
+| Status code (3 characters) | Project Status, e.g. `INP` | Task Status, e.g. `1IP` |
+
+**Status drives completion.** Setting a project to `CMP`/`CNC`, or a task to `5CP`/`5CL`, closes it.
+
 ## The QUIT Priority system
-Every task has a four-character code, e.g. `B312`. Sorting codes ascending gives the order to work.
+Every project and task has a four-character code, e.g. `B312`. Sorting codes ascending gives the order to work.
 **Q**uadrant · **U**rgency · **I**mportance · **T**ime (effort).
 
 | Char | Plane | Values |
 |---|---|---|
-| 1 | Quadrant (letter) | **A** Scheduled Work · **B** To-Do-List Item · **C** Futuristic Item · **D** Pending |
-| 2 | Urgency | **0** Overdue · **1** Preeminent · **2** Very Urgent · **3** Urgent · **4** Not Urgent |
-| 3 | Importance | **1** Money Maker/Superior · **2** Goal Related · **3** Relationship Building/Marketing · **4** Work Enhancement |
-| 4 | Effort (Time) | **1** Quick · **2** Standard · **3** Lengthy · **4** Labor Intensive |
+| 1 | Quadrant (letter) | **A** Scheduled · **B** To Do List · **C** Futuristic · **D** Pending |
+| 2 | Urgency | **0** Overdue (computed) · **1** Preeminent · **2** Very Urgent · **3** Standard · **4** Not Urgent |
+| 3 | Importance | **1** Requested By Superior/Money Maker · **2** Goal Related · **3** Customer Related · **4** Work Enhancement |
+| 4 | Time (effort) | **1** Quick Task · **2** Standard Effort · **3** Lengthy Task · **4** Labor Intensive |
 
 - **Urgency is automatic**, computed from business days (Mon–Fri, minus holidays you list) between today (Dallas time) and the due date:
   past due = 0; due today or "Stop everything" = 1; 1–2 days = 2; 3–7 days = 3; more than 7 = 4. Overdue beats "Stop everything".
-- The other three characters change only when you change them.
-- Completed tasks keep their code, sort to the bottom, and are removed 7 business days after the completion date.
-- The full rules are in `docs/priority-management-coding/SKILL.md`; `scripts/pmc.py` there is the reference implementation.
-  The SQL (`quit_urgency`, view `tasks_ranked`) is tested against it in `supabase/tests/`.
+- The other three characters change only when you change them. Quadrant A and B items need a due date unless "Stop everything" is on.
+- Closed items (Completed or Cancelled) keep their code, sort to the bottom, and are removed 7 business days after closing.
+  A closed project stays while it still has tasks, so open work is never deleted with it.
+- Full rules: `docs/priority-management-coding/SKILL.md`; `scripts/pmc.py` there is the reference implementation.
+
+### Status codes
+**Project Status:** `CMP` Completed · `CNC` Cancelled · `FTR` Future · `INP` In Progress · `ONG` Ongoing · `PND` Pending/On Hold
+
+**Task Status:** `1IP` In Progress · `1VR` Verifying · `2FU` Follow-Up · `2IQ` In Queue · `2RD` Redirect · `3ON` Ongoing ·
+`3OS` Staff Ongoing · `4AR` Awaiting Response · `4DG` Delegated · `4HD` Pending/On Hold · `4RV` Awaiting Review ·
+`4UR` Update Requested · `5CL` Cancelled · `5CP` Completed · `6RN` Renegotiate Deadline
+
+**Task filters** (which statuses each list shows; stored in `task_filter_statuses`, edit the rows to change them):
+All = every status · Closed = `5CL`,`5CP` · Incomplete = all but those · Pending = `4AR`,`4DG`,`4HD`,`4RV`,`4UR` ·
+Followup = `2FU` · Queued = `2IQ`.
+
+All code captions live in the `codes` table (CodeType / Code / Caption); the apps read them from there.
 
 ## Setup
 1. Create a Supabase project (supabase.com).
@@ -36,8 +63,8 @@ Every task has a four-character code, e.g. `B312`. Sorting codes ascending gives
 5. Mobile: `cd mobile && npm install && npx expo start`
 
 ## Tests
-`supabase/tests/compare_urgency.py` checks the SQL urgency against `pmc.py`; `supabase/tests/view_test.sql` checks the
-ranked list, completion freezing and the 7-business-day cleanup. Both need a Postgres with `0001_init.sql` applied
-(the tests stub Supabase's `auth` schema if you run them outside Supabase).
+On an empty PostgreSQL database: `supabase/tests/run.sh "-h HOST -U USER -d DB"`. It stubs Supabase's `auth` schema,
+applies the migration, then runs `view_test.sql` (codes, ranked lists, closing/reopening, purge) and
+`compare_urgency.py` (SQL urgency vs `pmc.py`).
 
 See `docs/ROADMAP.md` for planned work.

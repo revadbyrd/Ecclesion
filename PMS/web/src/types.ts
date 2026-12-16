@@ -1,31 +1,35 @@
 // QUIT Priority: code = Quadrant letter + Urgency + Importance + Effort(Time), e.g. B312.
-// Reference: ../docs/priority-management-coding/SKILL.md
-export type RankedTask = {
+// Reference: ../../docs/priority-management-coding/SKILL.md
+export type Quadrant = 'A' | 'B' | 'C' | 'D';
+
+type Ranked = {
   id: string;
-  title: string;
-  quadrant: 'A' | 'B' | 'C' | 'D';
-  urgency: 0 | 1 | 2 | 3 | 4;
-  importance: 1 | 2 | 3 | 4;
-  effort: 1 | 2 | 3 | 4;
+  quadrant: Quadrant;
+  importance: number;
+  effort: number;
+  urgency: number;
   code: string;
   due_date: string | null;
   pinned: boolean;
-  completed_on: string | null;
+  status: string;
+  status_caption: string | null;
+  closed_on: string | null;
   is_done: boolean;
   business_days_left: number | null;
 };
 
-export const QUADRANTS = { A: 'Scheduled Work', B: 'To-Do-List Item', C: 'Futuristic Item', D: 'Pending' } as const;
-export const URGENCY = ['Overdue', 'Preeminent', 'Very Urgent', 'Urgent', 'Not Urgent'] as const;
-export const IMPORTANCE = ['', 'Money Maker/Superior', 'Goal Related', 'Relationship Building/Marketing', 'Work Enhancement'] as const;
-export const EFFORT = ['', 'Quick Task', 'Standard Effort', 'Lengthy Task', 'Labor Intensive'] as const;
+export type ProjectRow = Ranked & { name: string; open_tasks: number; total_tasks: number };
 
-/** Today's date (YYYY-MM-DD) in Dallas time, matching the database's quit_today(). */
-export function todayCentral(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
-}
+export type TaskRow = Ranked & {
+  title: string;
+  project_id: string;
+  project_name: string | null;
+  project_code: string | null;
+  est_completion_date: string | null;
+  est_late: boolean;
+};
 
-export function explain(code: string): string {
-  const [q, u, i, e] = code.split('');
-  return `${QUADRANTS[q as 'A']} · ${URGENCY[+u]} · ${IMPORTANCE[+i]} · ${EFFORT[+e]}`;
+/** Plain text order of the code, with finished items last (SKILL.md "Output format"). */
+export function byCode<T extends { is_done: boolean; code: string }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => Number(a.is_done) - Number(b.is_done) || a.code.localeCompare(b.code));
 }

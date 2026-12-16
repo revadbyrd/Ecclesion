@@ -22,3 +22,7 @@ table.list { width: 100%; border-collapse: collapse; }
 .list td, .list th { padding: .4rem .5rem; border-bottom: 1px solid #eef; }
 .list code { font-weight: 700; letter-spacing: .05em; }
 tr.overdue td { color: #b00020; } tr.done td { color: #99a; text-decoration: line-through; }
+nav { display: flex; gap: .25rem; }
+button.link { background: none; color: #2a5bd7; padding: 0; text-align: left; text-decoration: underline; }
+td.late { color: #b45f00; font-weight: 600; }
+.list select { max-width: 11rem; }
