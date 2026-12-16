@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Button, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { Session } from '@supabase/supabase-js';
 import { configured, supabase } from './src/supabase';
 import { useCodes } from './src/codes';
@@ -20,12 +21,14 @@ export default function App() {
   }, []);
 
   return (
+    <SafeAreaProvider>
     <SafeAreaView style={styles.root}>
       <StatusBar style="dark" />
       {!configured ? <Text style={styles.note}>Copy .env.example to .env and add your Supabase URL and anon key.</Text>
         : !ready ? <Text style={styles.note}>Loading…</Text>
         : session ? <Main /> : <SignIn />}
     </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 

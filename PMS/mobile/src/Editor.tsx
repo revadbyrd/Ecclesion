@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Modal, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Button, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { options, type Codes } from './codes';
 import { st } from './Projects';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
@@ -9,12 +10,14 @@ import type { ProjectRow, TaskRow } from './types';
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f6f8' }}>
-        <ScrollView contentContainerStyle={[st.pad, { gap: 12 }]} keyboardShouldPersistTaps="handled">
-          <Text style={{ fontSize: 22, fontWeight: '700' }}>{title}</Text>
-          {children}
-        </ScrollView>
-      </SafeAreaView>
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f6f8' }}>
+          <ScrollView contentContainerStyle={[st.pad, { gap: 12 }]} keyboardShouldPersistTaps="handled">
+            <Text style={{ fontSize: 22, fontWeight: '700' }}>{title}</Text>
+            {children}
+          </ScrollView>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
