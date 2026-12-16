@@ -34,3 +34,13 @@ td.late { color: #b45f00; font-weight: 600; }
 .actions { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
 button.danger { background: #b00020; }
 .editform label:has(input[type=checkbox]) { justify-content: flex-start; }
+fieldset.bare { display: contents; border: 0; padding: 0; margin: 0; }
+fieldset.bare:disabled label { opacity: .6; }
+.assign { display: flex; flex-direction: column; gap: .4rem; font-size: .9rem; border-top: 1px solid #eef; padding-top: .75rem; }
+.assignrow { display: flex; gap: .5rem; }
+.assignrow input { flex: 1; padding: .45rem; border: 1px solid #ccd; border-radius: 6px; }
+.assignnote { background: #eef3ff; border-radius: 8px; padding: .6rem .8rem; font-size: .9rem; }
+td.shared { font-size: .8rem; color: #667; }
+.notices { position: fixed; bottom: .75rem; right: .75rem; display: flex; flex-direction: column; gap: .5rem; z-index: 20; max-width: 360px; }
+.notice { background: #1d2330; color: #fff; padding: .6rem .8rem; border-radius: 8px; font-size: .9rem; display: flex; gap: .5rem; align-items: flex-start; box-shadow: 0 2px 8px #0004; }
+.notice button { color: #fff; padding: 0 .25rem; }

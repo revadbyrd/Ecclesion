@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { options, type Codes } from './codes';
 import { st } from './Projects';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
+import { AssignField, type Person } from './share';
 import { supabase } from './supabase';
 import type { ProjectRow, TaskRow } from './types';
 
@@ -22,26 +23,38 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-const confirm = (message: string, onYes: () => void) =>
-  Alert.alert('Delete', message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: onYes }]);
+const confirm = (title: string, message: string, label: string, destructive: boolean, onYes: () => void) =>
+  Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, style: destructive ? 'destructive' : 'default', onPress: onYes }]);
+
+const personOf = (id: string | null, name: string | null): Person | null => (id ? { id, label: name ?? 'someone' } : null);
+
+function Note({ children }: { children: ReactNode }) {
+  return <View style={{ backgroundColor: '#eef3ff', borderRadius: 8, padding: 10, gap: 6 }}>{children}</View>;
+}
 
 type Common = { onClose: () => void; onSaved: () => Promise<void> };
 
 export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & { codes: Codes; project: ProjectRow }) {
+  const mine = p.role === 'owner';
   const [name, setName] = useState(p.name);
   const [notes, setNotes] = useState(p.notes ?? '');
   const [quit, setQuit] = useState<Quit>(quitOf(p));
   const [status, setStatus] = useState(p.status);
+  const [assignee, setAssignee] = useState<Person | null>(personOf(p.assignee_id, p.assignee_name));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (!name.trim()) return setError('A project needs a name.');
-    const problem = quitError(quit);
-    if (problem) return setError(problem);
+    if (mine) {
+      if (!name.trim()) return setError('A project needs a name.');
+      const problem = quitError(quit);
+      if (problem) return setError(problem);
+    }
     setBusy(true);
-    const { error } = await supabase.from('projects')
-      .update({ name: name.trim(), notes: notes.trim() || null, ...quitColumns(quit), status }).eq('id', p.id);
+    const changes = mine
+      ? { name: name.trim(), notes: notes.trim() || null, ...quitColumns(quit), status, assignee_id: assignee?.id ?? null }
+      : { notes: notes.trim() || null, status }; // an assignee may change only these
+    const { error } = await supabase.from('projects').update(changes).eq('id', p.id);
     setBusy(false);
     if (error) return setError(error.message);
     await onSaved();
@@ -49,7 +62,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
 
   function remove() {
     const n = p.total_tasks;
-    confirm(`Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}? This cannot be undone.`, async () => {
+    confirm('Delete', `Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}? This cannot be undone.`, 'Delete', true, async () => {
       setBusy(true);
       const { error } = await supabase.from('projects').delete().eq('id', p.id);
       setBusy(false);
@@ -58,48 +71,75 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     });
   }
 
+  function decline() {
+    confirm('Decline', `Decline "${p.name}"? It will leave your list and stay with ${p.owner_name ?? 'its owner'}.`, 'Decline', true, async () => {
+      setBusy(true);
+      const { error } = await supabase.rpc('decline_assignment', { p_kind: 'project', p_id: p.id });
+      setBusy(false);
+      if (error) return setError(error.message);
+      await onSaved();
+    });
+  }
+
   return (
     <Sheet title="Edit project" onClose={onClose}>
-      <TextInput style={s.input} placeholder="Name" value={name} onChangeText={setName} />
+      {!mine && (
+        <Note>
+          <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{p.owner_name ?? 'someone'}</Text>. You can change the status and notes. Everything else is set by them.</Text>
+          <Button title="Decline this assignment" onPress={decline} disabled={busy} />
+        </Note>
+      )}
+      <TextInput style={[s.input, !mine && { opacity: 0.55 }]} placeholder="Name" value={name} onChangeText={setName} editable={mine} />
       <TextInput style={[s.input, { minHeight: 70 }]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
-      <QuitForm codes={codes} value={quit} onChange={setQuit} />
+      <QuitForm codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
       <Choice label="Status" value={status} onChange={setStatus}
         items={options(codes, 'PMS.ProjectStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+      {mine && <AssignField value={assignee} onChange={setAssignee} />}
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button title="Save" onPress={save} disabled={busy} />
       <Button title="Cancel" onPress={onClose} />
-      <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>
+      {mine && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }
 
 export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   Common & { codes: Codes; projects: ProjectRow[]; task: TaskRow }) {
+  const mine = t.role === 'owner';
   const [title, setTitle] = useState(t.title);
   const [notes, setNotes] = useState(t.notes ?? '');
   const [projectId, setProjectId] = useState(t.project_id);
   const [quit, setQuit] = useState<Quit>(quitOf(t));
   const [est, setEst] = useState(t.est_completion_date ?? '');
   const [status, setStatus] = useState(t.status);
+  const [assignee, setAssignee] = useState<Person | null>(personOf(t.assignee_id, t.assignee_name));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Only projects the user owns can receive the task; an assignee may not see the project at all.
+  const ownProjects = projects.filter((p) => p.role === 'owner');
+  const known = ownProjects.some((p) => p.id === t.project_id);
+
   async function save() {
-    if (!title.trim()) return setError('A task needs a title.');
-    const problem = quitError(quit) || (est && !/^\d{4}-\d{2}-\d{2}$/.test(est) ? 'Dates must look like 2026-12-24.' : '');
-    if (problem) return setError(problem);
+    if (mine) {
+      if (!title.trim()) return setError('A task needs a title.');
+      const problem = quitError(quit);
+      if (problem) return setError(problem);
+    }
+    if (est && !/^\d{4}-\d{2}-\d{2}$/.test(est)) return setError('Dates must look like 2026-12-24.');
     setBusy(true);
-    const { error } = await supabase.from('tasks').update({
-      title: title.trim(), notes: notes.trim() || null, project_id: projectId, ...quitColumns(quit),
-      est_completion_date: est || null, status,
-    }).eq('id', t.id);
+    const changes = mine
+      ? { title: title.trim(), notes: notes.trim() || null, project_id: projectId, ...quitColumns(quit),
+          est_completion_date: est || null, status, assignee_id: assignee?.id ?? null }
+      : { notes: notes.trim() || null, est_completion_date: est || null, status }; // an assignee may change only these
+    const { error } = await supabase.from('tasks').update(changes).eq('id', t.id);
     setBusy(false);
     if (error) return setError(error.message);
     await onSaved();
   }
 
   function remove() {
-    confirm(`Delete task "${t.title}"? This cannot be undone.`, async () => {
+    confirm('Delete', `Delete task "${t.title}"? This cannot be undone.`, 'Delete', true, async () => {
       setBusy(true);
       const { error } = await supabase.from('tasks').delete().eq('id', t.id);
       setBusy(false);
@@ -108,20 +148,45 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
     });
   }
 
+  function decline() {
+    confirm('Decline', `Decline "${t.title}"? It will leave your list and stay with ${t.owner_name ?? 'its owner'}.`, 'Decline', true, async () => {
+      setBusy(true);
+      const { error } = await supabase.rpc('decline_assignment', { p_kind: 'task', p_id: t.id });
+      setBusy(false);
+      if (error) return setError(error.message);
+      await onSaved();
+    });
+  }
+
   return (
     <Sheet title="Edit task" onClose={onClose}>
-      <TextInput style={s.input} placeholder="Title" value={title} onChangeText={setTitle} />
+      {!mine && (
+        <Note>
+          {t.assignee_id ? (
+            <>
+              <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{t.owner_name ?? 'someone'}</Text>. You can change the status, notes and estimated completion date. Everything else is set by them.</Text>
+              <Button title="Decline this assignment" onPress={decline} disabled={busy} />
+            </>
+          ) : (
+            <Text>This task is part of a project <Text style={{ fontWeight: '700' }}>{t.owner_name ?? 'someone'}</Text> assigned to you. You can change the status, notes and estimated completion date.</Text>
+          )}
+        </Note>
+      )}
+      <TextInput style={[s.input, !mine && { opacity: 0.55 }]} placeholder="Title" value={title} onChangeText={setTitle} editable={mine} />
       <TextInput style={[s.input, { minHeight: 70 }]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
-      <Choice label="Project" value={projectId} onChange={setProjectId}
-        items={projects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))} />
-      <QuitForm codes={codes} value={quit} onChange={setQuit} />
+      <View pointerEvents={mine ? 'auto' : 'none'} style={{ opacity: mine ? 1 : 0.55 }}>
+        <Choice label="Project" value={projectId} onChange={setProjectId}
+          items={[...(known ? [] : [{ v: t.project_id, t: t.project_name ?? 'Shared project' }]), ...ownProjects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
+      </View>
+      <QuitForm codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
       <TextInput style={s.input} placeholder="Estimated completion YYYY-MM-DD" value={est} onChangeText={setEst} autoCapitalize="none" />
       <Choice label="Status" value={status} onChange={setStatus}
         items={options(codes, 'PMS.TaskStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+      {mine && <AssignField value={assignee} onChange={setAssignee} />}
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button title="Save" onPress={save} disabled={busy} />
       <Button title="Cancel" onPress={onClose} />
-      <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>
+      {mine && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }

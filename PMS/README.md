@@ -23,6 +23,13 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 
 **Edit and delete.** Every project and task has an Edit button (web) or Edit link (phone) that opens all of its fields, including notes, the project a task belongs to, and Urgency for items with no due date. Delete asks for confirmation and warns when a project's tasks will go with it.
 
+**Sharing.** The owner can assign any project or task to another PMS user (found by their exact sign-in email).
+- **One shared QUIT code.** The owner sets the code, due date and title; the assignee sees the same code.
+- **Assignee limits.** An assignee can change only the status, notes and (for tasks) the estimated completion date. They cannot rename, re-prioritise, reassign, move or delete. They can **decline**, which returns the item to its owner.
+- **What an assignee sees.** Assigned a project: that project and all its tasks. Assigned a single task: that task and its project's name only.
+- **Live updates.** Both apps listen through Supabase Realtime. When the other person changes something, your lists refresh and a notice appears (website: bottom right; phone: bottom of the screen). The **Activity** tab keeps the history of who changed what.
+- Both people must have accounts. Supabase invites: Authentication, Users, Invite user.
+
 **Status drives completion.** Setting a project to `CMP`/`CNC`, or a task to `5CP`/`5CL`, closes it.
 
 ## The QUIT Priority system
@@ -58,7 +65,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, then `0002_grants.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, then `0003_sharing.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { explain, options, type Codes } from './codes';
 import { ProjectEditor } from './Editor';
 import { QuitFields, defaultQuit, quitColumns, quitError, type Quit } from './QuitFields';
+import { ScopeSelect, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
 import type { ProjectRow } from './types';
 
@@ -18,6 +19,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   const [status, setStatus] = useState('INP');
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<ProjectRow | null>(null);
+  const [scope, setScope] = useState<Scope>('all');
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -48,10 +50,11 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
         <button type="submit">Add project</button>
       </form>
       {error && <p className="note err">{error}</p>}
+      <div className="add"><ScopeSelect value={scope} onChange={setScope} /></div>
       <table className="card list">
-        <thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Due</th><th>Days left</th><th>Open tasks</th><th></th></tr></thead>
+        <thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Due</th><th>Days left</th><th>Open tasks</th><th>Shared</th><th></th></tr></thead>
         <tbody>
-          {projects.map((p) => (
+          {projects.filter((p) => inScope(p, scope)).map((p) => (
             <tr key={p.id} className={p.is_done ? 'done' : p.urgency === 0 ? 'overdue' : ''}>
               <td><code title={explain(codes, p.code)}>{p.code}</code></td>
               <td><button className="link" onClick={() => openTasks(p.id)}>{p.name}</button></td>
@@ -63,10 +66,11 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <td>{p.is_done ? `closed ${p.closed_on}` : p.pinned ? 'now' : p.due_date ?? ''}</td>
               <td>{p.business_days_left ?? ''}</td>
               <td>{p.open_tasks} / {p.total_tasks}</td>
+              <td className="shared">{sharedLabel(p)}</td>
               <td><button className="ghost" onClick={() => setEditing(p)}>Edit</button></td>
             </tr>
           ))}
-          {projects.length === 0 && <tr><td colSpan={7} className="note">No projects yet. Add one, then add its tasks.</td></tr>}
+          {projects.length === 0 && <tr><td colSpan={8} className="note">No projects yet. Add one, then add its tasks.</td></tr>}
         </tbody>
       </table>
       {editing && (
