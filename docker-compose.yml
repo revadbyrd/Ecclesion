@@ -1,0 +1,24 @@
+# Local PostgreSQL for Ecclesion development.
+# Start:  docker compose up -d     Stop: docker compose down
+# Values come from your local .env file (see .env.example).
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-ecclesion}
+      POSTGRES_USER: ${PGUSER:-ecclesion_app}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD in .env}
+    ports:
+      - "${PGPORT:-5432}:5432"
+    volumes:
+      - ecclesion_pgdata:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ecclesion_pgdata:
