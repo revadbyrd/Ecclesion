@@ -26,13 +26,15 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
 
   const statuses = options(codes, 'PMS.TaskStatus');
   const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status) && inScope(t, scope));
-  // New tasks can only go into a project you own.
+  // New tasks can go into a project you own or one assigned to you (those tasks are private to you).
   const selected = projects.find((p) => p.id === projectId);
-  const target = projectId === 'all' ? projects.find((p) => !p.is_done && p.role === 'owner')?.id ?? '' : selected?.role === 'owner' ? projectId : '';
+  const openProjects = projects.filter((p) => !p.is_done);
+  const target = projectId === 'all' ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? '' : selected && !selected.is_done ? projectId : '';
+  const targetProject = projects.find((p) => p.id === target);
 
   async function add() {
     if (!title.trim()) return;
-    if (!target) return setError(selected && selected.role !== 'owner' ? "Only the project's owner can add tasks to it." : 'Add a project first. Every task belongs to a project.');
+    if (!target) return setError(selected?.is_done ? 'That project is closed. Pick an open project.' : 'Add a project first. Every task belongs to a project.');
     const problem = quitError(quit) || (est && !/^\d{4}-\d{2}-\d{2}$/.test(est) ? 'Dates must look like 2026-12-24.' : '');
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
@@ -62,10 +64,13 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           <ScopeChoice value={scope} onChange={setScope} />
           <Choice label="Show" value={filter} onChange={setFilter}
             items={options(codes, 'PMS.TaskFilter').map((o) => ({ v: o.code, t: o.caption }))} />
-          <TextInput style={s.input} placeholder={target ? 'New task…' : selected ? 'Only the owner can add tasks here' : 'Add a project first'} value={title} onChangeText={setTitle} />
+          <TextInput style={s.input} placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChangeText={setTitle} />
           <QuitForm codes={codes} value={quit} onChange={setQuit} />
           <TextInput style={s.input} placeholder="Estimated completion YYYY-MM-DD" value={est} onChangeText={setEst} autoCapitalize="none" />
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+          {targetProject && (
+            <Text>New tasks go into {targetProject.name}.{targetProject.role === 'assignee' ? ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.` : ''}</Text>
+          )}
           <Button title="Add task" onPress={add} disabled={!target} />
           {!!error && <Text style={st.err}>{error}</Text>}
         </View>

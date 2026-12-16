@@ -59,7 +59,10 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
 
   async function remove() {
     const n = p.total_tasks;
-    if (!window.confirm(`Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}? This cannot be undone.`)) return;
+    const { data: others } = await supabase.rpc('pms_foreign_task_count', { pid: p.id });
+    const f = Number(others ?? 0);
+    const extra = f ? ` Also ${f} task${f === 1 ? '' : 's'} added by ${p.assignee_name ?? 'someone else'} will be deleted, and they will be told.` : '';
+    if (!window.confirm(`Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}?${extra} This cannot be undone.`)) return;
     setBusy(true);
     const { error } = await supabase.from('projects').delete().eq('id', p.id);
     setBusy(false);
@@ -80,6 +83,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     <Modal title="Edit project" onClose={onClose}>
       <form className="editform" onSubmit={save}>
         {!mine && <AssigneeNote owner={p.owner_name} what="" onDecline={decline} busy={busy} />}
+        {!mine && <div className="assignnote">You can add your own tasks to this project. Only you can see them, and if {p.owner_name ?? 'the owner'} deletes the project they are deleted too.</div>}
         <label>Name <input value={name} onChange={(e) => setName(e.target.value)} disabled={!mine} /></label>
         <label>Notes <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <QuitFields codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
@@ -111,9 +115,11 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Only projects the user owns can receive the task; an assignee may not see the project at all.
-  const ownProjects = projects.filter((p) => p.role === 'owner');
+  // A task can sit in any project the user owns or is assigned; one assigned only a task cannot see the project.
+  const ownProjects = projects.filter((p) => !p.is_done || p.id === t.project_id);
   const known = ownProjects.some((p) => p.id === t.project_id);
+  const inProject = projects.find((p) => p.id === projectId);
+  const projectIsMine = !inProject || inProject.role === 'owner';
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -166,7 +172,16 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
         <label>Est. completion <input type="date" value={est} onChange={(e) => setEst(e.target.value)} /></label>
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
           {options(codes, 'PMS.TaskStatus').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
-        {mine && <AssignField value={assignee} onChange={setAssignee} />}
+        {mine && projectIsMine && <AssignField value={assignee} onChange={setAssignee} />}
+        {mine && !projectIsMine && inProject && (
+          <div className="assign">
+            <div>This project belongs to <b>{inProject.owner_name ?? 'someone'}</b>, so this task is private to you unless you give it to them.</div>
+            <div>Given to: <b>{assignee ? assignee.label : 'nobody (private)'}</b>{' '}
+              {assignee
+                ? <button type="button" className="ghost" onClick={() => setAssignee(null)}>Keep private</button>
+                : <button type="button" className="ghost" onClick={() => setAssignee(personOf(inProject.user_id, inProject.owner_name))}>Give to {inProject.owner_name ?? 'the owner'}</button>}</div>
+          </div>
+        )}
         {error && <p className="note err">{error}</p>}
         <div className="actions">
           {mine && <button type="button" className="danger" onClick={remove} disabled={busy}>Delete</button>}

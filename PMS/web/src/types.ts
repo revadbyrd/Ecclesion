@@ -51,6 +51,7 @@ export type ActivityRow = {
   owner_id: string;
   assignee_id: string | null;
   actor_id: string | null;
+  actor_name: string | null;
   action: 'created' | 'changed' | 'deleted' | 'declined';
   changes: Record<string, [unknown, unknown]>;
   created_at: string;

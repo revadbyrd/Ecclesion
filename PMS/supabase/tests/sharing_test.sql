@@ -146,8 +146,6 @@ do $$ declare failed boolean := false; n integer; begin
   assert failed, 'project assignee cannot rename'; failed := false;
   begin update tasks set title = 'x' where id = pg_temp.id('T3'); exception when others then failed := true; end;
   assert failed, 'project assignee cannot rename its tasks'; failed := false;
-  begin insert into tasks (project_id, title, quadrant, importance, effort) values (pg_temp.id('P2'), 'sneaky', 'B', 2, 2); exception when others then failed := true; end;
-  assert failed, 'project assignee cannot add tasks'; failed := false;
   delete from projects where id = pg_temp.id('P2'); get diagnostics n = row_count;
   assert n = 0, 'project assignee cannot delete';
 end $$;
