@@ -26,7 +26,9 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 **Sharing.** The owner can assign any project or task to another PMS user (found by their exact sign-in email).
 - **One shared QUIT code.** The owner sets the code, due date and title; the assignee sees the same code.
 - **Assignee limits.** An assignee can change only the status, notes and (for tasks) the estimated completion date. They cannot rename, re-prioritise, reassign, move or delete. They can **decline**, which returns the item to its owner.
-- **What an assignee sees.** Assigned a project: that project and all its tasks. Assigned a single task: that task and its project's name only.
+- **What an assignee sees.** Assigned a project: that project and the tasks its owner created. Assigned a single task: that task and its project's name only.
+- **An assignee's own tasks.** Someone assigned a project can add tasks of their own to it. They have full control of those tasks, and the owner never sees them (an assignee may give one to the project owner, never to a third person). Tasks the owner created stay limited to status, notes and estimated completion. If the owner takes the project back or reassigns it, the assignee keeps their own tasks (only they can see them) and a new assignee never sees them.
+- **Deleting a shared project.** The owner has complete control and can delete the project, including tasks the assignee added. The delete confirmation says how many such tasks exist, and the assignee gets a notice naming who deleted it and how many of their own tasks went with it.
 - **Live updates.** Both apps listen through Supabase Realtime. When the other person changes something, your lists refresh and a notice appears (website: bottom right; phone: bottom of the screen). The **Activity** tab keeps the history of who changed what.
 - Both people must have accounts. Supabase invites: Authentication, Users, Invite user.
 
@@ -65,7 +67,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, then `0003_sharing.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`

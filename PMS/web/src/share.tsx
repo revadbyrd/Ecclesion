@@ -63,10 +63,16 @@ export const nameOf = (profiles: Record<string, Profile>, id: string | null, me:
   id === me ? 'You' : id ? (profiles[id]?.display_name || profiles[id]?.email || 'Someone') : 'Someone';
 
 export function describe(a: ActivityRow, profiles: Record<string, Profile>, me: string, codes: Codes): string {
-  const who = nameOf(profiles, a.actor_id, me);
+  // the name saved with the event still works after the person's project (and our view of them) is gone
+  const who = a.actor_id === me ? 'You' : (a.actor_id && (profiles[a.actor_id]?.display_name || profiles[a.actor_id]?.email)) || a.actor_name || 'Someone';
   const what = `${a.item_kind} “${a.item_title ?? ''}”`;
   if (a.action === 'created') return `${who} created ${what}`;
-  if (a.action === 'deleted') return `${who} deleted ${what}`;
+  if (a.action === 'deleted') {
+    const mineLost = Number((a.changes as Record<string, unknown>).assignee_tasks_deleted ?? 0);
+    const note = a.item_kind === 'project' && a.assignee_id === me && mineLost > 0
+      ? `, including ${mineLost} personal task${mineLost === 1 ? '' : 's'} you added to it` : '';
+    return `${who} deleted ${what}${note}`;
+  }
   if (a.action === 'declined') return `${who} declined ${what}`;
   const parts: string[] = [];
   const c = a.changes;
