@@ -56,7 +56,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run `supabase/migrations/0001_init.sql` in the Supabase SQL editor (or `supabase db push` with the CLI).
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, then `0002_grants.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`
@@ -64,7 +64,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Tests
 On an empty PostgreSQL database: `supabase/tests/run.sh "-h HOST -U USER -d DB"`. It stubs Supabase's `auth` schema,
-applies the migration, then runs `view_test.sql` (codes, ranked lists, closing/reopening, purge) and
+applies the migrations, then runs `view_test.sql` (codes, ranked lists, closing/reopening, purge), `grants_test.sql` (works as a signed-in user, blocked for anon) and
 `compare_urgency.py` (SQL urgency vs `pmc.py`).
 
 See `docs/ROADMAP.md` for planned work.
