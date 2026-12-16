@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { options, type Codes } from './codes';
-import { Choice, QuitForm, defaultQuit, quitError, s, type Quit } from './QuitForm';
+import { TaskEditor } from './Editor';
+import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
 import { st } from './Projects';
 import { supabase } from './supabase';
 import type { ProjectRow, TaskRow } from './types';
@@ -19,6 +20,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const [filter, setFilter] = useState('INC');
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<TaskRow | null>(null);
 
   const statuses = options(codes, 'PMS.TaskStatus');
   const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status));
@@ -30,8 +32,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
     const problem = quitError(quit) || (est && !/^\d{4}-\d{2}-\d{2}$/.test(est) ? 'Dates must look like 2026-12-24.' : '');
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
-      project_id: target, title: title.trim(), quadrant: quit.quadrant, importance: quit.importance, effort: quit.effort,
-      pinned: quit.pinned, due_date: quit.due || null, est_completion_date: est || null, status,
+      project_id: target, title: title.trim(), ...quitColumns(quit), est_completion_date: est || null, status,
     });
     if (error) return setError(error.message);
     setError(''); setTitle(''); setQuit(defaultQuit); setEst('');
@@ -45,6 +46,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   }
 
   return (
+    <>
     <FlatList
       contentContainerStyle={st.pad}
       data={shown}
@@ -74,7 +76,10 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           {!!t.est_completion_date && (
             <Text style={[st.meta, t.est_late && st.late]}>Est. completion {t.est_completion_date}{t.est_late ? ' ⚠ after due date' : ''}</Text>
           )}
-          <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+          <View style={s.row}>
+            <TouchableOpacity onPress={() => setEditing(t)}><Text style={st.link}>Edit</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+          </View>
           {open === t.id && (
             <Choice label="Status" value={t.status} onChange={(v) => changeStatus(t.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
           )}
@@ -82,5 +87,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
       )}
       ListEmptyComponent={<Text style={st.note}>No tasks match.</Text>}
     />
+    {editing && <TaskEditor codes={codes} projects={projects} task={editing} onClose={() => setEditing(null)} onSaved={async () => { await reload(); setEditing(null); }} />}
+    </>
   );
 }

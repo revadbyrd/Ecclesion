@@ -26,3 +26,11 @@ nav { display: flex; gap: .25rem; }
 button.link { background: none; color: #2a5bd7; padding: 0; text-align: left; text-decoration: underline; }
 td.late { color: #b45f00; font-weight: 600; }
 .list select { max-width: 11rem; }
+.overlay { position: fixed; inset: 0; background: #0006; display: flex; align-items: flex-start; justify-content: center; padding: 3rem 1rem; overflow-y: auto; z-index: 10; }
+.modal { width: 100%; max-width: 520px; }
+.editform { display: flex; flex-direction: column; gap: .75rem; }
+.editform label { display: flex; justify-content: space-between; align-items: center; gap: .75rem; font-size: .9rem; }
+.editform label > input:not([type=checkbox]), .editform label > select, .editform label > textarea { flex: 1; max-width: 70%; padding: .45rem; border: 1px solid #ccd; border-radius: 6px; font: inherit; }
+.actions { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
+button.danger { background: #b00020; }
+.editform label:has(input[type=checkbox]) { justify-content: flex-start; }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { explain, options, type Codes } from './codes';
-import { QuitFields, defaultQuit, quitError, type Quit } from './QuitFields';
+import { TaskEditor } from './Editor';
+import { QuitFields, defaultQuit, quitColumns, quitError, type Quit } from './QuitFields';
 import { supabase } from './supabase';
 import type { ProjectRow, TaskRow } from './types';
 
@@ -20,6 +21,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const [status, setStatus] = useState('2IQ');
   const [filter, setFilter] = useState('INC');
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState<TaskRow | null>(null);
 
   const shown = tasks.filter(
     (t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status),
@@ -34,8 +36,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
     const problem = quitError(quit);
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
-      project_id: target, title: title.trim(), quadrant: quit.quadrant, importance: quit.importance,
-      effort: quit.effort, pinned: quit.pinned, due_date: quit.due || null,
+      project_id: target, title: title.trim(), ...quitColumns(quit),
       est_completion_date: est || null, status,
     });
     if (error) return setError(error.message);
@@ -69,7 +70,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
       </form>
       {error && <p className="note err">{error}</p>}
       <table className="card list">
-        <thead><tr><th>Code</th><th>Task</th>{projectId === 'all' && <th>Project</th>}<th>Status</th><th>Due</th><th>Est. completion</th><th>Days left</th></tr></thead>
+        <thead><tr><th>Code</th><th>Task</th>{projectId === 'all' && <th>Project</th>}<th>Status</th><th>Due</th><th>Est. completion</th><th>Days left</th><th></th></tr></thead>
         <tbody>
           {shown.map((t) => (
             <tr key={t.id} className={t.is_done ? 'done' : t.urgency === 0 ? 'overdue' : ''}>
@@ -86,11 +87,16 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
                 {t.est_completion_date ?? ''}{t.est_late ? ' ⚠' : ''}
               </td>
               <td>{t.business_days_left ?? ''}</td>
+              <td><button className="ghost" onClick={() => setEditing(t)}>Edit</button></td>
             </tr>
           ))}
-          {shown.length === 0 && <tr><td colSpan={7} className="note">No tasks match.</td></tr>}
+          {shown.length === 0 && <tr><td colSpan={8} className="note">No tasks match.</td></tr>}
         </tbody>
       </table>
+      {editing && (
+        <TaskEditor codes={codes} projects={projects} task={editing} onClose={() => setEditing(null)}
+          onSaved={async () => { await reload(); setEditing(null); }} />
+      )}
     </>
   );
 }

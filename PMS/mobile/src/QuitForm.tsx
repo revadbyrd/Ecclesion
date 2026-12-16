@@ -2,8 +2,16 @@ import { StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'rea
 import { options, type Codes } from './codes';
 import type { Quadrant } from './types';
 
-export type Quit = { quadrant: Quadrant; importance: number; effort: number; due: string; pinned: boolean };
-export const defaultQuit: Quit = { quadrant: 'B', importance: 2, effort: 2, due: '', pinned: false };
+export type Quit = { quadrant: Quadrant; importance: number; effort: number; due: string; pinned: boolean; urgency: number };
+export const defaultQuit: Quit = { quadrant: 'B', importance: 2, effort: 2, due: '', pinned: false, urgency: 4 };
+
+/** Existing item -> form values. */
+export const quitOf = (r: { quadrant: Quadrant; importance: number; effort: number; due_date: string | null; pinned: boolean; manual_urgency: number }): Quit =>
+  ({ quadrant: r.quadrant, importance: r.importance, effort: r.effort, due: r.due_date ?? '', pinned: r.pinned, urgency: r.manual_urgency });
+
+/** Form values -> database columns shared by projects and tasks. */
+export const quitColumns = (q: Quit) =>
+  ({ quadrant: q.quadrant, importance: q.importance, effort: q.effort, due_date: q.due || null, pinned: q.pinned, manual_urgency: q.urgency });
 
 /** Returns an error message, or '' if the QUIT inputs are acceptable. */
 export function quitError(q: Quit): string {
@@ -40,6 +48,10 @@ export function QuitForm({ codes, value, onChange }: { codes: Codes; value: Quit
       <Choice label="Importance" value={value.importance} items={items('PMS.PriorityImportance', true) as { v: number; t: string }[]} onChange={(v) => set({ importance: v })} />
       <Choice label="Effort" value={value.effort} items={items('PMS.PriorityTime', true) as { v: number; t: string }[]} onChange={(v) => set({ effort: v })} />
       <TextInput style={s.input} placeholder="Due date YYYY-MM-DD" value={value.due} onChangeText={(due) => set({ due })} autoCapitalize="none" />
+      {!value.due && !value.pinned && (
+        <Choice label="Urgency (no due date)" value={value.urgency} onChange={(v) => set({ urgency: v })}
+          items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.code} ${o.caption}` }))} />
+      )}
       <View style={s.row}><Text>Stop everything</Text><Switch value={value.pinned} onValueChange={(pinned) => set({ pinned })} /></View>
     </View>
   );

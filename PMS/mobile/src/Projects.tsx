@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { options, type Codes } from './codes';
-import { Choice, QuitForm, defaultQuit, quitError, s, type Quit } from './QuitForm';
+import { ProjectEditor } from './Editor';
+import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
 import { supabase } from './supabase';
 import type { ProjectRow } from './types';
 
@@ -13,6 +14,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   const [status, setStatus] = useState('INP');
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null); // row whose status chips are showing
+  const [editing, setEditing] = useState<ProjectRow | null>(null);
 
   const statuses = options(codes, 'PMS.ProjectStatus');
 
@@ -21,8 +23,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     const problem = quitError(quit);
     if (problem) return setError(problem);
     const { error } = await supabase.from('projects').insert({
-      name: name.trim(), quadrant: quit.quadrant, importance: quit.importance, effort: quit.effort,
-      pinned: quit.pinned, due_date: quit.due || null, status,
+      name: name.trim(), ...quitColumns(quit), status,
     });
     if (error) return setError(error.message);
     setError(''); setName(''); setQuit(defaultQuit);
@@ -36,6 +37,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   }
 
   return (
+    <>
     <FlatList
       contentContainerStyle={st.pad}
       data={projects}
@@ -59,7 +61,10 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             {p.status} {p.status_caption} · {p.is_done ? `closed ${p.closed_on}` : p.pinned ? 'now' : p.due_date ?? 'no due date'}
             {p.business_days_left != null ? ` · ${p.business_days_left} biz days` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
           </Text>
-          <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+          <View style={s.row}>
+            <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>Edit</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+          </View>
           {open === p.id && (
             <Choice label="Status" value={p.status} onChange={(v) => changeStatus(p.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
           )}
@@ -67,6 +72,8 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
       )}
       ListEmptyComponent={<Text style={st.note}>No projects yet. Add one, then add its tasks.</Text>}
     />
+    {editing && <ProjectEditor codes={codes} project={editing} onClose={() => setEditing(null)} onSaved={async () => { await reload(); setEditing(null); }} />}
+    </>
   );
 }
 
