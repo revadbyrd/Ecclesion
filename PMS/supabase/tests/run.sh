@@ -9,4 +9,5 @@ for m in ../migrations/*.sql; do $P -f "$m"; done
 $P -c "grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;"
 $P -f view_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 $P -f grants_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
+$P -f sharing_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 python3 -I compare_urgency.py "psql $1"

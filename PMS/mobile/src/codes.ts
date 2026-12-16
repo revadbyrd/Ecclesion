@@ -23,3 +23,6 @@ export function useCodes(): Codes | null {
 }
 
 export const options = (codes: Codes, type: string) => codes.rows.filter((r) => r.code_type === type);
+
+export const caption = (codes: Codes, type: string, code: string) =>
+  codes.rows.find((r) => r.code_type === type && r.code === code)?.caption ?? code;

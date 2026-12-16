@@ -19,10 +19,10 @@ export function quitError(q: Quit): string {
 }
 
 /** The four QUIT inputs shared by the project and task forms. */
-export function QuitFields({ codes, value, onChange }: { codes: Codes; value: Quit; onChange: (q: Quit) => void }) {
+export function QuitFields({ codes, value, onChange, disabled = false }: { codes: Codes; value: Quit; onChange: (q: Quit) => void; disabled?: boolean }) {
   const set = (p: Partial<Quit>) => onChange({ ...value, ...p });
   return (
-    <>
+    <fieldset className="bare" disabled={disabled}>
       <label>Quadrant <select value={value.quadrant} onChange={(e) => set({ quadrant: e.target.value as Quadrant })}>
         {options(codes, 'PMS.PriorityQuadrant').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
       <label>Importance <select value={value.importance} onChange={(e) => set({ importance: +e.target.value })}>
@@ -35,7 +35,7 @@ export function QuitFields({ codes, value, onChange }: { codes: Codes; value: Qu
           {options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
       )}
       <label><input type="checkbox" checked={value.pinned} onChange={(e) => set({ pinned: e.target.checked })} /> Stop everything</label>
-    </>
+    </fieldset>
   );
 }
 

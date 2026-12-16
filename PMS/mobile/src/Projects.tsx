@@ -3,6 +3,7 @@ import { Button, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View }
 import { options, type Codes } from './codes';
 import { ProjectEditor } from './Editor';
 import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
+import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
 import type { ProjectRow } from './types';
 
@@ -15,6 +16,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null); // row whose status chips are showing
   const [editing, setEditing] = useState<ProjectRow | null>(null);
+  const [scope, setScope] = useState<Scope>('all');
 
   const statuses = options(codes, 'PMS.ProjectStatus');
 
@@ -40,7 +42,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     <>
     <FlatList
       contentContainerStyle={st.pad}
-      data={projects}
+      data={projects.filter((p) => inScope(p, scope))}
       keyExtractor={(p) => p.id}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
@@ -49,6 +51,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
           <Button title="Add project" onPress={add} />
           {!!error && <Text style={st.err}>{error}</Text>}
+          <ScopeChoice value={scope} onChange={setScope} />
         </View>
       }
       renderItem={({ item: p }) => (
@@ -61,6 +64,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             {p.status} {p.status_caption} · {p.is_done ? `closed ${p.closed_on}` : p.pinned ? 'now' : p.due_date ?? 'no due date'}
             {p.business_days_left != null ? ` · ${p.business_days_left} biz days` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
           </Text>
+          {!!sharedLabel(p) && <Text style={st.meta}>{sharedLabel(p)}</Text>}
           <View style={s.row}>
             <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>Edit</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>

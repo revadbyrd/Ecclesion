@@ -4,6 +4,7 @@ import { options, type Codes } from './codes';
 import { TaskEditor } from './Editor';
 import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
 import { st } from './Projects';
+import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
 import type { ProjectRow, TaskRow } from './types';
 
@@ -21,14 +22,17 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<TaskRow | null>(null);
+  const [scope, setScope] = useState<Scope>('all');
 
   const statuses = options(codes, 'PMS.TaskStatus');
-  const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status));
-  const target = projectId !== 'all' ? projectId : projects.find((p) => !p.is_done)?.id ?? '';
+  const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status) && inScope(t, scope));
+  // New tasks can only go into a project you own.
+  const selected = projects.find((p) => p.id === projectId);
+  const target = projectId === 'all' ? projects.find((p) => !p.is_done && p.role === 'owner')?.id ?? '' : selected?.role === 'owner' ? projectId : '';
 
   async function add() {
     if (!title.trim()) return;
-    if (!target) return setError('Add a project first. Every task belongs to a project.');
+    if (!target) return setError(selected && selected.role !== 'owner' ? "Only the project's owner can add tasks to it." : 'Add a project first. Every task belongs to a project.');
     const problem = quitError(quit) || (est && !/^\d{4}-\d{2}-\d{2}$/.test(est) ? 'Dates must look like 2026-12-24.' : '');
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
@@ -55,9 +59,10 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <View style={{ gap: 10 }}>
           <Choice label="Project" value={projectId} onChange={setProjectId}
             items={[{ v: 'all', t: 'All projects' }, ...projects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
+          <ScopeChoice value={scope} onChange={setScope} />
           <Choice label="Show" value={filter} onChange={setFilter}
             items={options(codes, 'PMS.TaskFilter').map((o) => ({ v: o.code, t: o.caption }))} />
-          <TextInput style={s.input} placeholder={target ? 'New task…' : 'Add a project first'} value={title} onChangeText={setTitle} />
+          <TextInput style={s.input} placeholder={target ? 'New task…' : selected ? 'Only the owner can add tasks here' : 'Add a project first'} value={title} onChangeText={setTitle} />
           <QuitForm codes={codes} value={quit} onChange={setQuit} />
           <TextInput style={s.input} placeholder="Estimated completion YYYY-MM-DD" value={est} onChangeText={setEst} autoCapitalize="none" />
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
@@ -76,6 +81,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           {!!t.est_completion_date && (
             <Text style={[st.meta, t.est_late && st.late]}>Est. completion {t.est_completion_date}{t.est_late ? ' ⚠ after due date' : ''}</Text>
           )}
+          {!!sharedLabel(t) && <Text style={st.meta}>{sharedLabel(t)}</Text>}
           <View style={s.row}>
             <TouchableOpacity onPress={() => setEditing(t)}><Text style={st.link}>Edit</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
