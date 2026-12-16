@@ -62,7 +62,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`
-5. Mobile: `cd mobile && npm install && npx expo start`
+5. Mobile: `cd mobile && npm install && npx expo start -c`, then scan the QR code with the **Expo Go** app (phone and computer on the same Wi-Fi). If that fails, use `npx expo start --tunnel`. The app targets Expo SDK 58, the version Expo Go supports; when a newer SDK ships, upgrade with `npx expo install expo@latest` then `npx expo install --fix`.
 
 ## Tests
 On an empty PostgreSQL database: `supabase/tests/run.sh "-h HOST -U USER -d DB"`. It stubs Supabase's `auth` schema,
