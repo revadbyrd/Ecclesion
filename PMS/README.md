@@ -21,6 +21,8 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 | Estimated completion date | no | yes (flagged ⚠ when later than the due date) |
 | Status code (3 characters) | Project Status, e.g. `INP` | Task Status, e.g. `1IP` |
 
+**Edit and delete.** Every project and task has an Edit button (web) or Edit link (phone) that opens all of its fields, including notes, the project a task belongs to, and Urgency for items with no due date. Delete asks for confirmation and warns when a project's tasks will go with it.
+
 **Status drives completion.** Setting a project to `CMP`/`CNC`, or a task to `5CP`/`5CL`, closes it.
 
 ## The QUIT Priority system

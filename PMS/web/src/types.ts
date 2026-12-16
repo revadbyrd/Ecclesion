@@ -11,6 +11,8 @@ type Ranked = {
   code: string;
   due_date: string | null;
   pinned: boolean;
+  notes: string | null;
+  manual_urgency: number;
   status: string;
   status_caption: string | null;
   closed_on: string | null;

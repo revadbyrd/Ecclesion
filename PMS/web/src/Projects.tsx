@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { explain, options, type Codes } from './codes';
-import { QuitFields, defaultQuit, quitError, type Quit } from './QuitFields';
+import { ProjectEditor } from './Editor';
+import { QuitFields, defaultQuit, quitColumns, quitError, type Quit } from './QuitFields';
 import { supabase } from './supabase';
 import type { ProjectRow } from './types';
 
@@ -16,6 +17,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   const [quit, setQuit] = useState<Quit>(defaultQuit);
   const [status, setStatus] = useState('INP');
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState<ProjectRow | null>(null);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -23,8 +25,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     const problem = quitError(quit);
     if (problem) return setError(problem);
     const { error } = await supabase.from('projects').insert({
-      name: name.trim(), quadrant: quit.quadrant, importance: quit.importance, effort: quit.effort,
-      pinned: quit.pinned, due_date: quit.due || null, status,
+      name: name.trim(), ...quitColumns(quit), status,
     });
     if (error) return setError(error.message);
     setError(''); setName(''); setQuit(defaultQuit);
@@ -48,7 +49,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
       </form>
       {error && <p className="note err">{error}</p>}
       <table className="card list">
-        <thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Due</th><th>Days left</th><th>Open tasks</th></tr></thead>
+        <thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Due</th><th>Days left</th><th>Open tasks</th><th></th></tr></thead>
         <tbody>
           {projects.map((p) => (
             <tr key={p.id} className={p.is_done ? 'done' : p.urgency === 0 ? 'overdue' : ''}>
@@ -62,11 +63,16 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <td>{p.is_done ? `closed ${p.closed_on}` : p.pinned ? 'now' : p.due_date ?? ''}</td>
               <td>{p.business_days_left ?? ''}</td>
               <td>{p.open_tasks} / {p.total_tasks}</td>
+              <td><button className="ghost" onClick={() => setEditing(p)}>Edit</button></td>
             </tr>
           ))}
-          {projects.length === 0 && <tr><td colSpan={6} className="note">No projects yet. Add one, then add its tasks.</td></tr>}
+          {projects.length === 0 && <tr><td colSpan={7} className="note">No projects yet. Add one, then add its tasks.</td></tr>}
         </tbody>
       </table>
+      {editing && (
+        <ProjectEditor codes={codes} project={editing} onClose={() => setEditing(null)}
+          onSaved={async () => { await reload(); setEditing(null); }} />
+      )}
     </>
   );
 }

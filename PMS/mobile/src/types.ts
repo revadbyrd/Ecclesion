@@ -4,7 +4,7 @@ export type Quadrant = 'A' | 'B' | 'C' | 'D';
 
 type Ranked = {
   id: string; quadrant: Quadrant; importance: number; effort: number; urgency: number; code: string;
-  due_date: string | null; pinned: boolean; status: string; status_caption: string | null;
+  due_date: string | null; pinned: boolean; notes: string | null; manual_urgency: number; status: string; status_caption: string | null;
   closed_on: string | null; is_done: boolean; business_days_left: number | null;
 };
 export type ProjectRow = Ranked & { name: string; open_tasks: number; total_tasks: number };
