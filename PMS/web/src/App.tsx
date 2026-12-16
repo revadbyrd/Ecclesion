@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
-import { QUADRANTS, type Task } from './types';
+import { EFFORT, IMPORTANCE, QUADRANTS, explain, todayCentral, type RankedTask } from './types';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -48,34 +48,46 @@ function SignIn() {
 }
 
 function Board() {
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<RankedTask[]>([]);
   const [title, setTitle] = useState('');
-  const [urgent, setUrgent] = useState(false);
-  const [important, setImportant] = useState(true);
+  const [quadrant, setQuadrant] = useState<RankedTask['quadrant']>('B');
+  const [importance, setImportance] = useState(2);
+  const [effort, setEffort] = useState(2);
+  const [due, setDue] = useState('');
+  const [pinned, setPinned] = useState(false);
   const [error, setError] = useState('');
 
   async function load() {
+    await supabase.rpc('purge_completed'); // drop tasks completed 7+ business days ago
     const { data, error } = await supabase
-      .from('tasks')
-      .select('id,title,urgent,important,quadrant,status,due_at')
-      .in('status', ['todo', 'doing'])
-      .order('due_at', { nullsFirst: false });
-    if (error) setError(error.message);
-    else setTasks(data as Task[]);
+      .from('tasks_ranked')
+      .select('id,title,quadrant,urgency,importance,effort,code,due_date,pinned,completed_on,is_done,business_days_left');
+    if (error) return setError(error.message);
+    // Plain text order of the code; completed tasks last (SKILL.md "Output format").
+    const rows = (data as RankedTask[]).sort(
+      (a, b) => Number(a.is_done) - Number(b.is_done) || a.code.localeCompare(b.code),
+    );
+    setTasks(rows);
   }
   useEffect(() => { load(); }, []);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
-    const { error } = await supabase.from('tasks').insert({ title: title.trim(), urgent, important });
+    // A and B items need a date unless pinned "stop everything" (SKILL.md: ask rather than guess).
+    if ((quadrant === 'A' || quadrant === 'B') && !due && !pinned)
+      return setError('Quadrant A and B tasks need a due date (or tick "Stop everything").');
+    setError('');
+    const { error } = await supabase.from('tasks').insert({
+      title: title.trim(), quadrant, importance, effort, pinned, due_date: due || null,
+    });
     if (error) return setError(error.message);
-    setTitle('');
+    setTitle(''); setDue(''); setPinned(false);
     load();
   }
 
-  async function done(id: string) {
-    const { error } = await supabase.from('tasks').update({ status: 'done' }).eq('id', id);
+  async function setDone(id: string, done: boolean) {
+    const { error } = await supabase.from('tasks').update({ completed_on: done ? todayCentral() : null }).eq('id', id);
     if (error) setError(error.message);
     load();
   }
@@ -83,31 +95,39 @@ function Board() {
   return (
     <main>
       <header>
-        <h1>PMS</h1>
+        <h1>PMS <small>QUIT Priority</small></h1>
         <button className="ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </header>
       <form className="add" onSubmit={add}>
         <input placeholder="New task…" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <label><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent</label>
-        <label><input type="checkbox" checked={important} onChange={(e) => setImportant(e.target.checked)} /> Important</label>
+        <label>Quadrant <select value={quadrant} onChange={(e) => setQuadrant(e.target.value as RankedTask['quadrant'])}>
+          {Object.entries(QUADRANTS).map(([k, v]) => <option key={k} value={k}>{k} {v}</option>)}</select></label>
+        <label>Importance <select value={importance} onChange={(e) => setImportance(+e.target.value)}>
+          {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {IMPORTANCE[n]}</option>)}</select></label>
+        <label>Effort <select value={effort} onChange={(e) => setEffort(+e.target.value)}>
+          {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {EFFORT[n]}</option>)}</select></label>
+        <label>Due <input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+        <label><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Stop everything</label>
         <button type="submit">Add</button>
       </form>
       {error && <p className="note err">{error}</p>}
-      <div className="grid">
-        {[1, 2, 3, 4].map((q) => (
-          <section key={q} className="card">
-            <h2>{QUADRANTS[q].name} <small>{QUADRANTS[q].hint}</small></h2>
-            <ul>
-              {tasks.filter((t) => t.quadrant === q).map((t) => (
-                <li key={t.id}>
-                  <input type="checkbox" onChange={() => done(t.id)} aria-label={`Complete ${t.title}`} />
-                  {t.title}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <table className="card list">
+        <thead><tr><th></th><th>Code</th><th>Task</th><th>Due</th><th>Days left</th></tr></thead>
+        <tbody>
+          {tasks.map((t) => (
+            <tr key={t.id} className={t.is_done ? 'done' : t.urgency === 0 ? 'overdue' : ''}>
+              <td><input type="checkbox" checked={t.is_done} onChange={() => setDone(t.id, !t.is_done)}
+                aria-label={`${t.is_done ? 'Reopen' : 'Complete'} ${t.title}`} /></td>
+              <td><code title={explain(t.code)}>{t.code}</code></td>
+              <td>{t.title}</td>
+              <td>{t.is_done ? `done ${t.completed_on}` : t.pinned ? 'now' : t.due_date ?? ''}</td>
+              <td>{t.business_days_left ?? ''}</td>
+            </tr>
+          ))}
+          {tasks.length === 0 && <tr><td colSpan={5} className="note">No tasks yet.</td></tr>}
+        </tbody>
+      </table>
+      <p className="note">Code = <b>Q</b>uadrant · <b>U</b>rgency · <b>I</b>mportance · <b>T</b>ime(effort). Hover a code for its meaning. Urgency updates itself from the due date (business days, Mon–Fri).</p>
     </main>
   );
 }

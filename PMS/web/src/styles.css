@@ -14,3 +14,11 @@ button { padding: .5rem 1rem; border: 0; border-radius: 6px; background: #2a5bd7
 button.ghost { background: transparent; color: #2a5bd7; }
 .signin { max-width: 340px; margin: 4rem auto; display: flex; flex-direction: column; gap: .75rem; }
 .note { padding: 1rem; color: #556; } .err { color: #b00020; }
+header h1 small { font-size: .9rem; font-weight: 400; color: #667; }
+.add label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
+select, input[type=date] { padding: .4rem; border: 1px solid #ccd; border-radius: 6px; }
+table.list { width: 100%; border-collapse: collapse; }
+.list th { text-align: left; font-size: .8rem; color: #667; }
+.list td, .list th { padding: .4rem .5rem; border-bottom: 1px solid #eef; }
+.list code { font-weight: 700; letter-spacing: .05em; }
+tr.overdue td { color: #b00020; } tr.done td { color: #99a; text-decoration: line-through; }
