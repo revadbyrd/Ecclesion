@@ -1,0 +1,28 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1d2330; }
+main { max-width: 960px; margin: 0 auto; padding: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.card { background: #fff; border-radius: 10px; padding: 1rem; box-shadow: 0 1px 3px #0002; }
+.card h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.card h2 small { display: block; font-weight: 400; color: #667; font-size: .75rem; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { padding: .35rem 0; display: flex; gap: .5rem; align-items: center; }
+.add { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+.add input[placeholder] { flex: 1; min-width: 200px; }
+input[type=text], input[type=email], input[type=password], input:not([type]) { padding: .5rem; border: 1px solid #ccd; border-radius: 6px; }
+button { padding: .5rem 1rem; border: 0; border-radius: 6px; background: #2a5bd7; color: #fff; cursor: pointer; }
+button.ghost { background: transparent; color: #2a5bd7; }
+.signin { max-width: 340px; margin: 4rem auto; display: flex; flex-direction: column; gap: .75rem; }
+.note { padding: 1rem; color: #556; } .err { color: #b00020; }
+header h1 small { font-size: .9rem; font-weight: 400; color: #667; }
+.add label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
+select, input[type=date] { padding: .4rem; border: 1px solid #ccd; border-radius: 6px; }
+table.list { width: 100%; border-collapse: collapse; }
+.list th { text-align: left; font-size: .8rem; color: #667; }
+.list td, .list th { padding: .4rem .5rem; border-bottom: 1px solid #eef; }
+.list code { font-weight: 700; letter-spacing: .05em; }
+tr.overdue td { color: #b00020; } tr.done td { color: #99a; text-decoration: line-through; }
+nav { display: flex; gap: .25rem; }
+button.link { background: none; color: #2a5bd7; padding: 0; text-align: left; text-decoration: underline; }
+td.late { color: #b45f00; font-weight: 600; }
+.list select { max-width: 11rem; }
