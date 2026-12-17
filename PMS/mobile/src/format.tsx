@@ -6,17 +6,23 @@ type Dated = {
   due_date: string | null; closed_on: string | null; business_days_left: number | null;
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "2026-12-30" -> "12-30-2026" (month-day-year), the format people type and read on the phone. */
-export function fmtDate(iso: string | null | undefined): string {
+/** "2026-12-30" -> "12-30-2026" (month-day-year), the format people type in the date boxes. */
+export function isoToUs(iso: string | null | undefined): string {
   if (!iso) return '';
   const [y, m, d] = iso.split('-');
-  if (!y || !m || !d) return iso;
+  if (!y || !m || !d) return iso ?? '';
   return `${m}-${d}-${y}`;
 }
-export const isoToUs = fmtDate;
+
+/** "2026-12-30" -> "Wed 12-30-2026": the weekday, then month-day-year. Parsed by hand so the phone's time zone cannot shift the day. */
+export function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${isoToUs(iso)}`;
+}
 
 /** Typed "12-30-2026" (also 12/30/2026, 12.30.2026, 1-5-2027) -> "2026-12-30", or null when it is not a real date. */
 export function usToIso(text: string): string | null {

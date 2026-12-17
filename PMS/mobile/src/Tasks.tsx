@@ -72,7 +72,10 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           <View style={[st.card, { gap: 10 }]}>
           <TextInput style={s.input} autoFocus placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChangeText={setTitle} />
           <QuitForm codes={codes} value={quit} onChange={setQuit} />
-          <TextInput style={s.input} placeholder="Estimated completion MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+          <View>
+        <Text style={s.label}>Estimated completion</Text>
+        <TextInput style={s.input} placeholder="MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      </View>
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
           {targetProject && (
             <Text>New tasks go into {targetProject.name}.{targetProject.role === 'assignee' ? ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.` : ''}</Text>

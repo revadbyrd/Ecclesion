@@ -186,7 +186,10 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
           items={[...(known ? [] : [{ v: t.project_id, t: t.project_name ?? 'Shared project' }]), ...ownProjects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
       </View>
       <QuitForm codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
-      <TextInput style={s.input} placeholder="Estimated completion MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      <View>
+        <Text style={s.label}>Estimated completion</Text>
+        <TextInput style={s.input} placeholder="MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      </View>
       <Choice label="Status" value={status} onChange={setStatus}
         items={options(codes, 'PMS.TaskStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
       {mine && projectIsMine && <AssignField value={assignee} onChange={setAssignee} />}

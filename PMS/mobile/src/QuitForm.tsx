@@ -50,7 +50,10 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
       <Choice label="Quadrant" value={value.quadrant} items={items('PMS.PriorityQuadrant', false) as { v: Quadrant; t: string }[]} onChange={(v) => set({ quadrant: v })} />
       <Choice label="Importance" value={value.importance} items={items('PMS.PriorityImportance', true) as { v: number; t: string }[]} onChange={(v) => set({ importance: v })} />
       <Choice label="Effort" value={value.effort} items={items('PMS.PriorityTime', true) as { v: number; t: string }[]} onChange={(v) => set({ effort: v })} />
-      <TextInput style={s.input} placeholder="Due date MM-DD-YYYY" value={value.due} onChangeText={(due) => set({ due })} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      <View>
+        <Text style={s.label}>Due date</Text>
+        <TextInput style={s.input} placeholder="MM-DD-YYYY" value={value.due} onChangeText={(due) => set({ due })} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      </View>
       {!value.due && !value.pinned && (
         <Choice label="Urgency (no due date)" value={value.urgency} onChange={(v) => set({ urgency: v })}
           items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.code} ${o.caption}` }))} />
@@ -62,7 +65,7 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
 
 export const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  label: { fontSize: 12, color: C.muted, marginBottom: 4 },
+  label: { fontSize: 17, fontWeight: '700', color: C.wine, marginBottom: 6 },
   input: { backgroundColor: C.white, borderWidth: 1, borderColor: C.field, borderRadius: 8, padding: 10, color: C.ink },
   chip: { borderWidth: 1, borderColor: C.field, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: C.white },
   chipOn: { backgroundColor: C.wine, borderColor: C.wine },
