@@ -8,6 +8,8 @@ import { useCodes } from './src/codes';
 import { Projects } from './src/Projects';
 import { Tasks } from './src/Tasks';
 import { ActivityList, Notices, describe, useRealtime } from './src/share';
+import { Focus, focusItems } from './src/Focus';
+import { C } from './src/theme';
 import { byCode, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './src/types';
 
 export default function App() {
@@ -24,10 +26,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
     <SafeAreaView style={styles.root}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: C.ivory }}>
       {!configured ? <Text style={styles.note}>Copy .env.example to .env and add your Supabase URL and anon key.</Text>
         : !ready ? <Text style={styles.note}>Loading…</Text>
         : session ? <Main userId={session.user.id} /> : <SignIn />}
+      </View>
     </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -49,8 +53,8 @@ function SignIn() {
       <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>PMS</Text>
       <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-      <Button title="Sign in" onPress={() => go(false)} />
-      <Button title="Create account" onPress={() => go(true)} />
+      <Button title="Sign in" color={C.wine} onPress={() => go(false)} />
+      <Button title="Create account" color={C.royal} onPress={() => go(true)} />
       {!!msg && <Text style={styles.note}>{msg}</Text>}
     </View>
   );
@@ -58,7 +62,7 @@ function SignIn() {
 
 function Main({ userId }: { userId: string }) {
   const codes = useCodes();
-  const [tab, setTab] = useState<'projects' | 'tasks' | 'activity'>('projects');
+  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity'>('focus');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [activity, setActivity] = useState<ActivityRow[]>([]);
@@ -105,13 +109,21 @@ function Main({ userId }: { userId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.bar}>
-        <Text style={styles.h1}>PMS</Text>
-        <TouchableOpacity onPress={() => setTab('projects')}><Text style={[styles.tab, tab === 'projects' && styles.tabOn]}>Projects</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => setTab('tasks')}><Text style={[styles.tab, tab === 'tasks' && styles.tabOn]}>Tasks</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => setTab('activity')}><Text style={[styles.tab, tab === 'activity' && styles.tabOn]}>Activity</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => supabase.auth.signOut()}><Text style={styles.tab}>Sign out</Text></TouchableOpacity>
+        <Text style={[styles.h1, { color: C.goldHi }]}>PMS</Text>
+        {([
+          ['focus', 'Focus', focusItems(projects, tasks).length],
+          ['projects', 'Projects', projects.filter((p) => !p.is_done).length],
+          ['tasks', 'Tasks', tasks.filter((t) => !t.is_done).length],
+          ['activity', 'Activity', null],
+        ] as const).map(([key, label, n]) => (
+          <TouchableOpacity key={key} onPress={() => setTab(key)} style={[styles.tabBtn, tab === key && styles.tabBtnOn]}>
+            <Text style={[styles.tab, tab === key && styles.tabOn]}>{label}{n != null ? ` ${n}` : ''}</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity onPress={() => supabase.auth.signOut()}><Text style={styles.tab}>Out</Text></TouchableOpacity>
       </View>
-      {!!error && <Text style={[styles.note, { color: '#b00020' }]}>{error}</Text>}
+      {!!error && <Text style={[styles.note, { color: C.alarm }]}>{error}</Text>}
+      {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
       {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
       {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityList rows={activity} profiles={profiles} me={userId} codes={codes} />}
@@ -121,12 +133,14 @@ function Main({ userId }: { userId: string }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f6f8' },
+  root: { flex: 1, backgroundColor: C.wine },
   pad: { flex: 1, padding: 16, gap: 10 },
-  h1: { fontSize: 24, fontWeight: '700', flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8 },
-  tab: { color: '#2a5bd7', fontSize: 15, paddingVertical: 6 },
-  tabOn: { fontWeight: '700', textDecorationLine: 'underline' },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ccd', borderRadius: 6, padding: 10 },
-  note: { padding: 12, color: '#556' },
+  h1: { fontSize: 24, fontWeight: '800', flex: 1, color: C.wine },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.wine, borderBottomWidth: 4, borderBottomColor: C.gold },
+  tabBtn: { paddingHorizontal: 8, borderRadius: 999 },
+  tabBtnOn: { backgroundColor: C.gold },
+  tab: { color: C.white, fontSize: 13, paddingVertical: 6, fontWeight: '600' },
+  tabOn: { color: C.wine, fontWeight: '800' },
+  input: { backgroundColor: C.white, borderWidth: 1, borderColor: C.field, borderRadius: 8, padding: 10, color: C.ink },
+  note: { padding: 12, color: C.muted },
 });

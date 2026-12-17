@@ -46,11 +46,11 @@ export function AssignField({ value, onChange }: { value: Person | null; onChang
   return (
     <View style={{ gap: 6 }}>
       <Text>Assigned to: <Text style={{ fontWeight: '700' }}>{value ? value.label : 'nobody'}</Text></Text>
-      {value && <Button title="Unassign" onPress={() => onChange(null)} />}
+      {value && <Button color="#4a0f1e" title="Unassign" onPress={() => onChange(null)} />}
       <TextInput style={s.input} placeholder="Their sign-in email" value={email} onChangeText={setEmail}
         autoCapitalize="none" keyboardType="email-address" onSubmitEditing={find} />
-      <Button title="Find" onPress={find} />
-      {!!msg && <Text style={{ color: '#556' }}>{msg}</Text>}
+      <Button color="#4a0f1e" title="Find" onPress={find} />
+      {!!msg && <Text style={{ color: '#6c5a60' }}>{msg}</Text>}
     </View>
   );
 }
@@ -120,9 +120,9 @@ export function Notices({ items, dismiss }: { items: { key: number; text: string
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16, gap: 8 }} pointerEvents="box-none">
       {items.map((n) => (
         <TouchableOpacity key={n.key} onPress={() => dismiss(n.key)}
-          style={{ backgroundColor: '#1d2330', borderRadius: 8, padding: 12 }}>
+          style={{ backgroundColor: '#0c1a3d', borderRadius: 8, padding: 12 }}>
           <Text style={{ color: '#fff' }}>{n.text}</Text>
-          <Text style={{ color: '#9ab', fontSize: 11, marginTop: 4 }}>Tap to dismiss</Text>
+          <Text style={{ color: '#f6dd8f', fontSize: 11, marginTop: 4 }}>Tap to dismiss</Text>
         </TouchableOpacity>
       ))}
     </View>
@@ -137,11 +137,11 @@ export function ActivityList({ rows, profiles, me, codes }: { rows: ActivityRow[
       keyExtractor={(a) => String(a.id)}
       renderItem={({ item: a }) => (
         <View style={{ backgroundColor: '#fff', borderRadius: 8, padding: 12, gap: 4 }}>
-          <Text style={{ fontSize: 11, color: '#667' }}>{new Date(a.created_at).toLocaleString()}</Text>
+          <Text style={{ fontSize: 11, color: '#6c5a60' }}>{new Date(a.created_at).toLocaleString()}</Text>
           <Text>{describe(a, profiles, me, codes)}</Text>
         </View>
       )}
-      ListEmptyComponent={<Text style={{ padding: 12, color: '#556' }}>No activity yet. Changes you make, and changes made by people you share work with, appear here.</Text>}
+      ListEmptyComponent={<Text style={{ padding: 12, color: '#6c5a60' }}>No activity yet. Changes you make, and changes made by people you share work with, appear here.</Text>}
     />
   );
 }
