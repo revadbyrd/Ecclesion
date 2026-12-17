@@ -76,7 +76,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <Text style={s.label}>Estimated completion</Text>
         <TextInput style={s.input} placeholder="MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
       </View>
-          <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+          <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
           {targetProject && (
             <Text>New tasks go into {targetProject.name}.{targetProject.role === 'assignee' ? ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.` : ''}</Text>
           )}
@@ -91,7 +91,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           <CodeBadge r={t} />
           <Text style={[st.title, t.is_done && st.done]}>{t.title}</Text>
           <Text style={st.meta}>
-            {projectId === 'all' ? `${t.project_name} · ` : ''}{t.status} {t.status_caption} · {dueText(t).main}{dueText(t).sub ? ` · ${dueText(t).sub}` : ''}
+            {projectId === 'all' ? `${t.project_name} · ` : ''}{t.status_caption} ({t.status}) · {dueText(t).main}{dueText(t).sub ? ` · ${dueText(t).sub}` : ''}
           </Text>
           {!!t.est_completion_date && (
             <Text style={[st.meta, t.est_late && st.late]}>Est. completion {fmtDate(t.est_completion_date)}{t.est_late ? ' ⚠ after due date' : ''}</Text>
@@ -102,7 +102,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
             <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
           </View>
           {open === t.id && (
-            <Choice label="Status" value={t.status} onChange={(v) => changeStatus(t.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+            <Choice label="Status" value={t.status} onChange={(v) => changeStatus(t.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
           )}
         </View>
       )}

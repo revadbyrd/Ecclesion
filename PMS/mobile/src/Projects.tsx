@@ -54,7 +54,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             <View style={[st.card, { gap: 10 }]}>
               <TextInput style={s.input} placeholder="New project…" value={name} onChangeText={setName} autoFocus />
               <QuitForm codes={codes} value={quit} onChange={setQuit} />
-              <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+              <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
               <Button title="Add project" color={C.wine} onPress={add} />
             </View>
           )}
@@ -69,7 +69,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             <Text style={[st.title, p.is_done && st.done]}>{p.name}</Text>
           </TouchableOpacity>
           <Text style={st.meta}>
-            {p.status} {p.status_caption} · {dueText(p).main}{dueText(p).sub ? ` · ${dueText(p).sub}` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
+            {p.status_caption} ({p.status}) · {dueText(p).main}{dueText(p).sub ? ` · ${dueText(p).sub}` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
           </Text>
           {!!sharedLabel(p) && <Text style={st.meta}>{sharedLabel(p)}</Text>}
           <View style={s.row}>
@@ -77,7 +77,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
           </View>
           {open === p.id && (
-            <Choice label="Status" value={p.status} onChange={(v) => changeStatus(p.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+            <Choice label="Status" value={p.status} onChange={(v) => changeStatus(p.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
           )}
         </View>
       )}

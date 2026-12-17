@@ -78,7 +78,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <QuitFields codes={codes} value={quit} onChange={setQuit} />
         <label>Est. completion <input type="date" value={est} onChange={(e) => setEst(e.target.value)} /></label>
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {statuses.map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
+          {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}</select></label>
         <button type="submit" disabled={!target}>Add task</button>
         {targetProject && (
           <p className="note full">New tasks go into <b>{targetProject.name}</b>.
@@ -96,7 +96,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
               {projectId === 'all' && <td data-label="Project">{t.project_name}</td>}
               <td data-label="Status">
                 <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`}>
-                  {statuses.map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}
+                  {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                 </select>
               </td>
               <td data-label="Due"><Due r={t} /></td>

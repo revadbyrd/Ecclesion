@@ -88,7 +88,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
         <label>Notes <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <QuitFields codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
+          {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}</select></label>
         {mine && <AssignField value={assignee} onChange={setAssignee} />}
         {error && <p className="note err">{error}</p>}
         <div className="actions">
@@ -171,7 +171,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
         <QuitFields codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
         <label>Est. completion <input type="date" value={est} onChange={(e) => setEst(e.target.value)} /></label>
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {options(codes, 'PMS.TaskStatus').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
+          {options(codes, 'PMS.TaskStatus').map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}</select></label>
         {mine && projectIsMine && <AssignField value={assignee} onChange={setAssignee} />}
         {mine && !projectIsMine && inProject && (
           <div className="assign">

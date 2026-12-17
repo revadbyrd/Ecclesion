@@ -56,7 +56,7 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
       </View>
       {!value.due && !value.pinned && (
         <Choice label="Urgency (no due date)" value={value.urgency} onChange={(v) => set({ urgency: v })}
-          items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.code} ${o.caption}` }))} />
+          items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.caption} (${o.code})` }))} />
       )}
       <View style={s.row}><Text>Stop everything</Text><Switch value={value.pinned} onValueChange={(pinned) => set({ pinned })} /></View>
     </View>

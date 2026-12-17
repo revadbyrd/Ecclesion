@@ -63,7 +63,7 @@ export function Focus({ codes, projects, tasks, reload }: Props) {
                     </div>
                     <div className="focus-due"><span>{due.main}</span><span className="sub">{due.sub}</span></div>
                     <select value={r.status} onChange={(e) => changeStatus(it, e.target.value)} aria-label={`Status of ${title}`}>
-                      {statuses.map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}
+                      {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                     </select>
                     <button className="ghost" onClick={() => setEditing(it)}>Edit</button>
                   </li>

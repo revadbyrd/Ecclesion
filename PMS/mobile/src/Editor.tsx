@@ -98,7 +98,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
       <TextInput style={[s.input, { minHeight: 70 }]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
       <QuitForm codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
       <Choice label="Status" value={status} onChange={setStatus}
-        items={options(codes, 'PMS.ProjectStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+        items={options(codes, 'PMS.ProjectStatus').map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
       {mine && <AssignField value={assignee} onChange={setAssignee} />}
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
@@ -191,7 +191,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
         <TextInput style={s.input} placeholder="MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
       </View>
       <Choice label="Status" value={status} onChange={setStatus}
-        items={options(codes, 'PMS.TaskStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+        items={options(codes, 'PMS.TaskStatus').map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
       {mine && projectIsMine && <AssignField value={assignee} onChange={setAssignee} />}
       {mine && !projectIsMine && inProject && (
         <Note>
