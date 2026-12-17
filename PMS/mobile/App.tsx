@@ -50,7 +50,7 @@ function SignIn() {
 
   return (
     <View style={styles.pad}>
-      <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>Ecclesion Tasks</Text>
+      <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>Ecclesion Priorities</Text>
       <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
       <Button title="Sign in" color={C.wine} onPress={() => go(false)} />

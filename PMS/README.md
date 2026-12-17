@@ -1,4 +1,4 @@
-# Ecclesion Tasks — Priority Management System
+# Ecclesion Priorities — Priority Management System
 
 A priority (time) management system built on the QUIT Priority system: capture projects and tasks,
 rank them by Quadrant, Urgency, Importance and Time, share them with other people, and see what

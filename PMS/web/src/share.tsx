@@ -39,7 +39,7 @@ export function AssignField({ value, onChange }: { value: Person | null; onChang
     const { data, error } = await supabase.rpc('find_user_by_email', { p_email: email });
     if (error) return setMsg(error.message);
     const row = (data as Profile[] | null)?.[0];
-    if (!row) return setMsg('No one with that email has signed in to Ecclesion Tasks yet. Ask them to create an account first.');
+    if (!row) return setMsg('No one with that email has signed in to Ecclesion Priorities yet. Ask them to create an account first.');
     onChange({ id: row.id, label: row.display_name || row.email });
     setEmail(''); setMsg('');
   }
