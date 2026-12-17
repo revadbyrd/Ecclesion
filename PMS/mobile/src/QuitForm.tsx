@@ -1,4 +1,5 @@
 import { StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { dateError, isoToUs, usToIso } from './format';
 import { C } from './theme';
 import { options, type Codes } from './codes';
 import type { Quadrant } from './types';
@@ -8,15 +9,16 @@ export const defaultQuit: Quit = { quadrant: 'B', importance: 2, effort: 2, due:
 
 /** Existing item -> form values. */
 export const quitOf = (r: { quadrant: Quadrant; importance: number; effort: number; due_date: string | null; pinned: boolean; manual_urgency: number }): Quit =>
-  ({ quadrant: r.quadrant, importance: r.importance, effort: r.effort, due: r.due_date ?? '', pinned: r.pinned, urgency: r.manual_urgency });
+  ({ quadrant: r.quadrant, importance: r.importance, effort: r.effort, due: isoToUs(r.due_date), pinned: r.pinned, urgency: r.manual_urgency });
 
 /** Form values -> database columns shared by projects and tasks. */
 export const quitColumns = (q: Quit) =>
-  ({ quadrant: q.quadrant, importance: q.importance, effort: q.effort, due_date: q.due || null, pinned: q.pinned, manual_urgency: q.urgency });
+  ({ quadrant: q.quadrant, importance: q.importance, effort: q.effort, due_date: q.due.trim() ? usToIso(q.due) : null, pinned: q.pinned, manual_urgency: q.urgency });
 
 /** Returns an error message, or '' if the QUIT inputs are acceptable. */
 export function quitError(q: Quit): string {
-  if (q.due && !/^\d{4}-\d{2}-\d{2}$/.test(q.due)) return 'Dates must look like 2026-12-24.';
+  const bad = dateError(q.due);
+  if (bad) return bad;
   if ((q.quadrant === 'A' || q.quadrant === 'B') && !q.due && !q.pinned)
     return 'Quadrant A and B need a due date (or turn on Stop everything).';
   return '';
@@ -48,7 +50,7 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
       <Choice label="Quadrant" value={value.quadrant} items={items('PMS.PriorityQuadrant', false) as { v: Quadrant; t: string }[]} onChange={(v) => set({ quadrant: v })} />
       <Choice label="Importance" value={value.importance} items={items('PMS.PriorityImportance', true) as { v: number; t: string }[]} onChange={(v) => set({ importance: v })} />
       <Choice label="Effort" value={value.effort} items={items('PMS.PriorityTime', true) as { v: number; t: string }[]} onChange={(v) => set({ effort: v })} />
-      <TextInput style={s.input} placeholder="Due date YYYY-MM-DD" value={value.due} onChangeText={(due) => set({ due })} autoCapitalize="none" />
+      <TextInput style={s.input} placeholder="Due date MM-DD-YYYY" value={value.due} onChangeText={(due) => set({ due })} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
       {!value.due && !value.pinned && (
         <Choice label="Urgency (no due date)" value={value.urgency} onChange={(v) => set({ urgency: v })}
           items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.code} ${o.caption}` }))} />
