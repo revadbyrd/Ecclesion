@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
 import { useCodes } from './codes';
+import { Focus, focusItems } from './Focus';
 import { Projects } from './Projects';
 import { Tasks } from './Tasks';
 import { ActivityTab, Notices, describe, useRealtime } from './share';
@@ -53,7 +54,7 @@ function SignIn() {
 
 function Board({ userId }: { userId: string }) {
   const codes = useCodes();
-  const [tab, setTab] = useState<'projects' | 'tasks' | 'activity'>('projects');
+  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity'>('focus');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [activity, setActivity] = useState<ActivityRow[]>([]);
@@ -61,6 +62,7 @@ function Board({ userId }: { userId: string }) {
   const [notices, setNotices] = useState<{ key: number; text: string }[]>([]);
   const [projectId, setProjectId] = useState('all');
   const [error, setError] = useState('');
+  const [help, setHelp] = useState(false);
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
 
@@ -100,22 +102,36 @@ function Board({ userId }: { userId: string }) {
   return (
     <main>
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
-      <header>
+      <header className="top">
         <h1>PMS <small>QUIT Priority</small></h1>
-        <nav>
-          <button className={tab === 'projects' ? '' : 'ghost'} onClick={() => setTab('projects')}>Projects</button>
-          <button className={tab === 'tasks' ? '' : 'ghost'} onClick={() => setTab('tasks')}>Tasks</button>
-          <button className={tab === 'activity' ? '' : 'ghost'} onClick={() => setTab('activity')}>Activity</button>
-          <button className="ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <nav aria-label="Sections">
+          {([
+            ['focus', 'Focus', focusItems(projects, tasks).length],
+            ['projects', 'Projects', projects.filter((p) => !p.is_done).length],
+            ['tasks', 'Tasks', tasks.filter((t) => !t.is_done).length],
+            ['activity', 'Activity', null],
+          ] as const).map(([key, label, n]) => (
+            <button key={key} className={`tab${tab === key ? ' on' : ''}`} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined}>
+              {label}{n != null && <span className="count">{n}</span>}
+            </button>
+          ))}
+          <button className="tab help" onClick={() => setHelp(!help)} aria-expanded={help} aria-label="How to read the codes" title="How to read the codes">?</button>
+          <button className="tab" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </nav>
       </header>
+      {help && (
+        <div className="card helpcard" role="region" aria-label="How to read the codes">
+          <p>Code = <b>Q</b>uadrant · <b>U</b>rgency · <b>I</b>mportance · <b>T</b>ime (effort). Hover a code for its meaning.</p>
+          <p>Urgency updates itself from the due date (business days, Mon–Fri). Setting a status of Completed or Cancelled closes the item.
+            Assigned items share one code; the assignee can change only status, notes and estimated completion.</p>
+          <p><b>Badge colors:</b> red = overdue, gold = urgency 1 (do now), light gold = 2 (very urgent), blue outline = 3 (standard), tan = 4 (not urgent). The number is always shown.</p>
+        </div>
+      )}
       {error && <p className="note err">{error}</p>}
+      {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
       {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
       {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityTab rows={activity} profiles={profiles} me={userId} codes={codes} />}
-      <p className="note">Code = <b>Q</b>uadrant · <b>U</b>rgency · <b>I</b>mportance · <b>T</b>ime (effort). Hover a code for its meaning.
-        Urgency updates itself from the due date (business days, Mon–Fri). Setting a status of Completed or Cancelled closes the item.
-        Assigned items share one code; the assignee can change only status, notes and estimated completion.</p>
     </main>
   );
 }

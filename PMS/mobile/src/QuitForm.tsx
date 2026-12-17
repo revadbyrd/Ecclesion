@@ -1,4 +1,5 @@
 import { StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { C } from './theme';
 import { options, type Codes } from './codes';
 import type { Quadrant } from './types';
 
@@ -59,9 +60,9 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
 
 export const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  label: { fontSize: 12, color: '#667', marginBottom: 4 },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ccd', borderRadius: 6, padding: 10 },
-  chip: { borderWidth: 1, borderColor: '#ccd', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#fff' },
-  chipOn: { backgroundColor: '#2a5bd7', borderColor: '#2a5bd7' },
+  label: { fontSize: 12, color: C.muted, marginBottom: 4 },
+  input: { backgroundColor: C.white, borderWidth: 1, borderColor: C.field, borderRadius: 8, padding: 10, color: C.ink },
+  chip: { borderWidth: 1, borderColor: C.field, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: C.white },
+  chipOn: { backgroundColor: C.wine, borderColor: C.wine },
   chipOnText: { color: '#fff' },
 });

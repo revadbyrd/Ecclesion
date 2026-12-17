@@ -21,6 +21,8 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 | Estimated completion date | no | yes (flagged ⚠ when later than the due date) |
 | Status code (3 characters) | Project Status, e.g. `INP` | Task Status, e.g. `1IP` |
 
+**Look and Focus view.** Colors and type follow the bishop's site (burgundy, royal blue, gold on ivory). The website bundles its fonts (Anton, Barlow Condensed, Source Serif 4) so no visitor's browser contacts Google; the phone uses the system font. The **Focus** tab is the home screen: everything open that is overdue, due today (or marked Stop everything) or due within 2 business days, sorted by QUIT code. QUIT codes show as colored badges (red overdue, gold urgency 1, light gold 2, blue outline 3, tan 4) with the number always visible. Gold is never used as text on ivory because it fails contrast (2:1). Add forms open from **+ New project / + New task**, and the **?** button explains the codes.
+
 **Edit and delete.** Every project and task has an Edit button (web) or Edit link (phone) that opens all of its fields, including notes, the project a task belongs to, and Urgency for items with no due date. Delete asks for confirmation and warns when a project's tasks will go with it.
 
 **Sharing.** The owner can assign any project or task to another PMS user (found by their exact sign-in email).

@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { explain, options, type Codes } from './codes';
+import { options, type Codes } from './codes';
+import { CodeBadge } from './format';
+import { Due } from './Projects';
+import { fmtDate } from './format';
 import { TaskEditor } from './Editor';
 import { QuitFields, defaultQuit, quitColumns, quitError, type Quit } from './QuitFields';
 import { ScopeSelect, inScope, sharedLabel, type Scope } from './share';
@@ -24,6 +27,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<TaskRow | null>(null);
   const [scope, setScope] = useState<Scope>('all');
+  const [adding, setAdding] = useState(false);
 
   const shown = tasks.filter(
     (t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status) && inScope(t, scope),
@@ -47,7 +51,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
       est_completion_date: est || null, status,
     });
     if (error) return setError(error.message);
-    setError(''); setTitle(''); setQuit(defaultQuit); setEst('');
+    setError(''); setTitle(''); setQuit(defaultQuit); setEst(''); setAdding(false);
     await reload();
   }
 
@@ -67,43 +71,43 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <label>Show <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           {options(codes, 'PMS.TaskFilter').map((o) => <option key={o.code} value={o.code}>{o.caption}</option>)}</select></label>
         <ScopeSelect value={scope} onChange={setScope} />
+        <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New task'}</button>
       </div>
-      <form className="add" onSubmit={add}>
-        <input placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChange={(e) => setTitle(e.target.value)} />
+      {adding && <form className="add card formcard" onSubmit={add}>
+        <input autoFocus placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChange={(e) => setTitle(e.target.value)} />
         <QuitFields codes={codes} value={quit} onChange={setQuit} />
         <label>Est. completion <input type="date" value={est} onChange={(e) => setEst(e.target.value)} /></label>
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
           {statuses.map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
         <button type="submit" disabled={!target}>Add task</button>
-      </form>
-      {targetProject && (
-        <p className="note">New tasks go into <b>{targetProject.name}</b>.
-          {targetProject.role === 'assignee' && ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.`}</p>
-      )}
+        {targetProject && (
+          <p className="note full">New tasks go into <b>{targetProject.name}</b>.
+            {targetProject.role === 'assignee' && ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.`}</p>
+        )}
+      </form>}
       {error && <p className="note err">{error}</p>}
       <table className="card list">
-        <thead><tr><th>Code</th><th>Task</th>{projectId === 'all' && <th>Project</th>}<th>Status</th><th>Due</th><th>Est. completion</th><th>Days left</th><th>Shared</th><th></th></tr></thead>
+        <thead><tr><th>Code</th><th>Task</th>{projectId === 'all' && <th>Project</th>}<th>Status</th><th>Due</th><th>Est. completion</th><th>Shared</th><th></th></tr></thead>
         <tbody>
           {shown.map((t) => (
             <tr key={t.id} className={t.is_done ? 'done' : t.urgency === 0 ? 'overdue' : ''}>
-              <td><code title={explain(codes, t.code)}>{t.code}</code></td>
-              <td>{t.title}</td>
-              {projectId === 'all' && <td>{t.project_name}</td>}
-              <td>
+              <td data-label="Code"><CodeBadge r={t} codes={codes} /></td>
+              <td data-label="Task">{t.title}</td>
+              {projectId === 'all' && <td data-label="Project">{t.project_name}</td>}
+              <td data-label="Status">
                 <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`}>
                   {statuses.map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}
                 </select>
               </td>
-              <td>{t.is_done ? `closed ${t.closed_on}` : t.pinned ? 'now' : t.due_date ?? ''}</td>
-              <td className={t.est_late ? 'late' : ''} title={t.est_late ? 'Estimated to finish after the due date' : undefined}>
-                {t.est_completion_date ?? ''}{t.est_late ? ' ⚠' : ''}
+              <td data-label="Due"><Due r={t} /></td>
+              <td data-label="Est. completion" className={t.est_late ? 'late' : ''} title={t.est_late ? 'Estimated to finish after the due date' : undefined}>
+                {fmtDate(t.est_completion_date)}{t.est_late ? ' ⚠ after due date' : ''}
               </td>
-              <td>{t.business_days_left ?? ''}</td>
-              <td className="shared">{sharedLabel(t)}</td>
-              <td><button className="ghost" onClick={() => setEditing(t)}>Edit</button></td>
+              <td data-label="Shared" className="shared">{sharedLabel(t)}</td>
+              <td className="rowact"><button className="ghost" onClick={() => setEditing(t)}>Edit</button></td>
             </tr>
           ))}
-          {shown.length === 0 && <tr><td colSpan={9} className="note">No tasks match.</td></tr>}
+          {shown.length === 0 && <tr><td colSpan={8} className="note">No tasks match.</td></tr>}
         </tbody>
       </table>
       {editing && (

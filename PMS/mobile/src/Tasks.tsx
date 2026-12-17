@@ -6,6 +6,8 @@ import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } f
 import { st } from './Projects';
 import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
+import { CodeBadge, dueText, fmtDate } from './format';
+import { C } from './theme';
 import type { ProjectRow, TaskRow } from './types';
 
 type Props = {
@@ -23,6 +25,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<TaskRow | null>(null);
   const [scope, setScope] = useState<Scope>('all');
+  const [adding, setAdding] = useState(false);
 
   const statuses = options(codes, 'PMS.TaskStatus');
   const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status) && inScope(t, scope));
@@ -41,7 +44,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
       project_id: target, title: title.trim(), ...quitColumns(quit), est_completion_date: est || null, status,
     });
     if (error) return setError(error.message);
-    setError(''); setTitle(''); setQuit(defaultQuit); setEst('');
+    setError(''); setTitle(''); setQuit(defaultQuit); setEst(''); setAdding(false);
     await reload();
   }
 
@@ -64,27 +67,31 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           <ScopeChoice value={scope} onChange={setScope} />
           <Choice label="Show" value={filter} onChange={setFilter}
             items={options(codes, 'PMS.TaskFilter').map((o) => ({ v: o.code, t: o.caption }))} />
-          <TextInput style={s.input} placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChangeText={setTitle} />
+          <Button title={adding ? 'Close' : '+ New task'} color={C.wine} onPress={() => setAdding(!adding)} />
+          {adding && (
+          <View style={[st.card, { gap: 10 }]}>
+          <TextInput style={s.input} autoFocus placeholder={target ? 'New task…' : selected ? 'That project is closed' : 'Add a project first'} value={title} onChangeText={setTitle} />
           <QuitForm codes={codes} value={quit} onChange={setQuit} />
           <TextInput style={s.input} placeholder="Estimated completion YYYY-MM-DD" value={est} onChangeText={setEst} autoCapitalize="none" />
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
           {targetProject && (
             <Text>New tasks go into {targetProject.name}.{targetProject.role === 'assignee' ? ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.` : ''}</Text>
           )}
-          <Button title="Add task" onPress={add} disabled={!target} />
+          <Button title="Add task" color={C.wine} onPress={add} disabled={!target} />
+          </View>
+          )}
           {!!error && <Text style={st.err}>{error}</Text>}
         </View>
       }
       renderItem={({ item: t }) => (
         <View style={[st.card, t.urgency === 0 && !t.is_done && st.overdue]}>
-          <Text style={[st.code, t.is_done && st.done]}>{t.code}</Text>
+          <CodeBadge r={t} />
           <Text style={[st.title, t.is_done && st.done]}>{t.title}</Text>
           <Text style={st.meta}>
-            {projectId === 'all' ? `${t.project_name} · ` : ''}{t.status} {t.status_caption} · {t.is_done ? `closed ${t.closed_on}` : t.pinned ? 'now' : t.due_date ?? 'no due date'}
-            {t.business_days_left != null ? ` · ${t.business_days_left} biz days` : ''}
+            {projectId === 'all' ? `${t.project_name} · ` : ''}{t.status} {t.status_caption} · {dueText(t).main}{dueText(t).sub ? ` · ${dueText(t).sub}` : ''}
           </Text>
           {!!t.est_completion_date && (
-            <Text style={[st.meta, t.est_late && st.late]}>Est. completion {t.est_completion_date}{t.est_late ? ' ⚠ after due date' : ''}</Text>
+            <Text style={[st.meta, t.est_late && st.late]}>Est. completion {fmtDate(t.est_completion_date)}{t.est_late ? ' ⚠ after due date' : ''}</Text>
           )}
           {!!sharedLabel(t) && <Text style={st.meta}>{sharedLabel(t)}</Text>}
           <View style={s.row}>

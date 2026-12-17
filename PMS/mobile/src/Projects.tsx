@@ -5,6 +5,8 @@ import { ProjectEditor } from './Editor';
 import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
 import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
+import { CodeBadge, dueText } from './format';
+import { C } from './theme';
 import type { ProjectRow } from './types';
 
 type Props = { codes: Codes; projects: ProjectRow[]; reload: () => Promise<void>; openTasks: (projectId: string) => void };
@@ -17,6 +19,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
   const [open, setOpen] = useState<string | null>(null); // row whose status chips are showing
   const [editing, setEditing] = useState<ProjectRow | null>(null);
   const [scope, setScope] = useState<Scope>('all');
+  const [adding, setAdding] = useState(false);
 
   const statuses = options(codes, 'PMS.ProjectStatus');
 
@@ -28,7 +31,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
       name: name.trim(), ...quitColumns(quit), status,
     });
     if (error) return setError(error.message);
-    setError(''); setName(''); setQuit(defaultQuit);
+    setError(''); setName(''); setQuit(defaultQuit); setAdding(false);
     await reload();
   }
 
@@ -46,10 +49,15 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
       keyExtractor={(p) => p.id}
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
-          <TextInput style={s.input} placeholder="New project…" value={name} onChangeText={setName} />
-          <QuitForm codes={codes} value={quit} onChange={setQuit} />
-          <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
-          <Button title="Add project" onPress={add} />
+          <Button title={adding ? 'Close' : '+ New project'} color={C.wine} onPress={() => setAdding(!adding)} />
+          {adding && (
+            <View style={[st.card, { gap: 10 }]}>
+              <TextInput style={s.input} placeholder="New project…" value={name} onChangeText={setName} autoFocus />
+              <QuitForm codes={codes} value={quit} onChange={setQuit} />
+              <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
+              <Button title="Add project" color={C.wine} onPress={add} />
+            </View>
+          )}
           {!!error && <Text style={st.err}>{error}</Text>}
           <ScopeChoice value={scope} onChange={setScope} />
         </View>
@@ -57,12 +65,11 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
       renderItem={({ item: p }) => (
         <View style={[st.card, p.urgency === 0 && !p.is_done && st.overdue]}>
           <TouchableOpacity onPress={() => openTasks(p.id)}>
-            <Text style={[st.code, p.is_done && st.done]}>{p.code}</Text>
+            <CodeBadge r={p} />
             <Text style={[st.title, p.is_done && st.done]}>{p.name}</Text>
           </TouchableOpacity>
           <Text style={st.meta}>
-            {p.status} {p.status_caption} · {p.is_done ? `closed ${p.closed_on}` : p.pinned ? 'now' : p.due_date ?? 'no due date'}
-            {p.business_days_left != null ? ` · ${p.business_days_left} biz days` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
+            {p.status} {p.status_caption} · {dueText(p).main}{dueText(p).sub ? ` · ${dueText(p).sub}` : ''} · {p.open_tasks}/{p.total_tasks} tasks open
           </Text>
           {!!sharedLabel(p) && <Text style={st.meta}>{sharedLabel(p)}</Text>}
           <View style={s.row}>
@@ -83,14 +90,14 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
 
 export const st = StyleSheet.create({
   pad: { padding: 16, gap: 10 },
-  card: { backgroundColor: '#fff', borderRadius: 8, padding: 12, marginVertical: 4, gap: 4 },
-  overdue: { borderLeftWidth: 4, borderLeftColor: '#b00020' },
+  card: { backgroundColor: C.white, borderRadius: 10, borderWidth: 1, borderColor: C.rule, padding: 12, marginVertical: 4, gap: 4 },
+  overdue: { borderLeftWidth: 4, borderLeftColor: C.alarm },
   code: { fontSize: 18, fontWeight: '700', letterSpacing: 1 },
-  title: { fontSize: 16 },
-  meta: { fontSize: 11, color: '#667' },
-  link: { color: '#2a5bd7', fontSize: 12 },
-  done: { color: '#99a', textDecorationLine: 'line-through' },
-  err: { color: '#b00020', padding: 8 },
-  note: { padding: 12, color: '#556' },
-  late: { color: '#b45f00', fontWeight: '600' },
+  title: { fontSize: 16, color: C.ink, fontWeight: '600' },
+  meta: { fontSize: 12, color: C.muted },
+  link: { color: C.royal, fontSize: 13, fontWeight: '700' },
+  done: { color: '#8d7f84', textDecorationLine: 'line-through' },
+  err: { color: C.alarm, padding: 8 },
+  note: { padding: 12, color: C.muted },
+  late: { color: C.wine2, fontWeight: '600' },
 });

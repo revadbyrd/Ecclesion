@@ -12,7 +12,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
       <SafeAreaProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f6f8' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#fbf6ec' }}>
           <ScrollView contentContainerStyle={[st.pad, { gap: 12 }]} keyboardShouldPersistTaps="handled">
             <Text style={{ fontSize: 22, fontWeight: '700' }}>{title}</Text>
             {children}
@@ -29,7 +29,7 @@ const confirm = (title: string, message: string, label: string, destructive: boo
 const personOf = (id: string | null, name: string | null): Person | null => (id ? { id, label: name ?? 'someone' } : null);
 
 function Note({ children }: { children: ReactNode }) {
-  return <View style={{ backgroundColor: '#eef3ff', borderRadius: 8, padding: 10, gap: 6 }}>{children}</View>;
+  return <View style={{ backgroundColor: '#f3ecf9', borderRadius: 8, padding: 10, gap: 6 }}>{children}</View>;
 }
 
 type Common = { onClose: () => void; onSaved: () => Promise<void> };
@@ -90,7 +90,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
         <Note>
           <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{p.owner_name ?? 'someone'}</Text>. You can change the status and notes. Everything else is set by them.</Text>
           <Text>You can also add your own tasks to this project. Only you can see them, and if {p.owner_name ?? 'the owner'} deletes the project they are deleted too.</Text>
-          <Button title="Decline this assignment" onPress={decline} disabled={busy} />
+          <Button color="#4a0f1e" title="Decline this assignment" onPress={decline} disabled={busy} />
         </Note>
       )}
       <TextInput style={[s.input, !mine && { opacity: 0.55 }]} placeholder="Name" value={name} onChangeText={setName} editable={mine} />
@@ -100,8 +100,8 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
         items={options(codes, 'PMS.ProjectStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
       {mine && <AssignField value={assignee} onChange={setAssignee} />}
       {!!error && <Text style={st.err}>{error}</Text>}
-      <Button title="Save" onPress={save} disabled={busy} />
-      <Button title="Cancel" onPress={onClose} />
+      <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
+      <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
       {mine && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
@@ -171,7 +171,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
           {t.assignee_id ? (
             <>
               <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{t.owner_name ?? 'someone'}</Text>. You can change the status, notes and estimated completion date. Everything else is set by them.</Text>
-              <Button title="Decline this assignment" onPress={decline} disabled={busy} />
+              <Button color="#4a0f1e" title="Decline this assignment" onPress={decline} disabled={busy} />
             </>
           ) : (
             <Text>This task is part of a project <Text style={{ fontWeight: '700' }}>{t.owner_name ?? 'someone'}</Text> assigned to you. You can change the status, notes and estimated completion date.</Text>
@@ -194,13 +194,13 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
           <Text>This project belongs to {inProject.owner_name ?? 'someone'}, so this task is private to you unless you give it to them.</Text>
           <Text>Given to: {assignee ? assignee.label : 'nobody (private)'}</Text>
           {assignee
-            ? <Button title="Keep private" onPress={() => setAssignee(null)} />
-            : <Button title={`Give to ${inProject.owner_name ?? 'the owner'}`} onPress={() => setAssignee({ id: inProject.user_id, label: inProject.owner_name ?? 'owner' })} />}
+            ? <Button color="#4a0f1e" title="Keep private" onPress={() => setAssignee(null)} />
+            : <Button color="#4a0f1e" title={`Give to ${inProject.owner_name ?? 'the owner'}`} onPress={() => setAssignee({ id: inProject.user_id, label: inProject.owner_name ?? 'owner' })} />}
         </Note>
       )}
       {!!error && <Text style={st.err}>{error}</Text>}
-      <Button title="Save" onPress={save} disabled={busy} />
-      <Button title="Cancel" onPress={onClose} />
+      <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
+      <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
       {mine && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
