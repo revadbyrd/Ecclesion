@@ -42,7 +42,7 @@ function SignIn() {
 
   return (
     <form className="card signin" onSubmit={(e) => { e.preventDefault(); go('in'); }}>
-      <h1>PMS</h1>
+      <h1>Ecclesion Tasks</h1>
       <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       <button type="submit">Sign in</button>
@@ -103,7 +103,7 @@ function Board({ userId }: { userId: string }) {
     <main>
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
       <header className="top">
-        <h1>PMS <small>QUIT Priority</small></h1>
+        <h1>Ecclesion <small>Tasks · QUIT Priority</small></h1>
         <nav aria-label="Sections">
           {([
             ['focus', 'Focus', focusItems(projects, tasks).length],

@@ -50,7 +50,7 @@ function SignIn() {
 
   return (
     <View style={styles.pad}>
-      <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>PMS</Text>
+      <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>Ecclesion Tasks</Text>
       <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
       <Button title="Sign in" color={C.wine} onPress={() => go(false)} />
@@ -109,7 +109,7 @@ function Main({ userId }: { userId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.bar}>
-        <Text style={[styles.h1, { color: C.goldHi }]}>PMS</Text>
+        <Text style={[styles.h1, { color: C.goldHi }]}>Ecclesion</Text>
         {([
           ['focus', 'Focus', focusItems(projects, tasks).length],
           ['projects', 'Projects', projects.filter((p) => !p.is_done).length],

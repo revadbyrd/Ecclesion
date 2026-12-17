@@ -1,7 +1,8 @@
-# PMS — Priority Management System
+# Ecclesion Tasks — Priority Management System
 
-A priority (time) management system: capture tasks, rank them by urgency and
-importance (Eisenhower matrix), and schedule focused time blocks.
+A priority (time) management system built on the QUIT Priority system: capture projects and tasks,
+rank them by Quadrant, Urgency, Importance and Time, share them with other people, and see what
+needs you now on the Focus tab. (The folder and database keep the short internal name `PMS`.)
 
 | Part | Folder | Stack |
 |------|--------|-------|
