@@ -10,7 +10,7 @@ create or replace function quit_today() returns date language sql stable as $$ s
 do $$ begin
   assert (select count(*) from codes) = 44, 'expected 44 code rows (43 from Bishop + Overdue)';
   assert (select caption from codes where code_type='PMS.TaskStatus' and code='4RV') = 'Awaiting Review';
-  assert (select caption from codes where code_type='PMS.ProjectStatus' and code='PND') = 'Pending/On Hold';
+  assert (select caption from codes where code_type='PMS.ProjectStatus' and code='PND') = 'Pending';
 end $$;
 
 insert into projects (id, name, quadrant, importance, effort, due_date) values
