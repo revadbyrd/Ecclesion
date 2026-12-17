@@ -84,7 +84,7 @@ export function describe(a: ActivityRow, profiles: Record<string, Profile>, me: 
   if (c.status) {
     const type = a.item_kind === 'project' ? 'PMS.ProjectStatus' : 'PMS.TaskStatus';
     const code = String(c.status[1]);
-    parts.push(`status → ${code} ${caption(codes, type, code)}`);
+    parts.push(`status → ${caption(codes, type, code)} (${code})`);
   }
   if (c.due_date) parts.push(`due date → ${c.due_date[1] ?? 'none'}`);
   if (c.est_completion_date) parts.push(`est. completion → ${c.est_completion_date[1] ?? 'none'}`);

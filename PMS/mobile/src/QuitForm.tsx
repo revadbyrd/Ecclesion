@@ -44,7 +44,7 @@ export function Choice<T extends string | number>({ label, value, items, onChang
 export function QuitForm({ codes, value, onChange, disabled = false }: { codes: Codes; value: Quit; onChange: (q: Quit) => void; disabled?: boolean }) {
   const set = (p: Partial<Quit>) => onChange({ ...value, ...p });
   const items = (type: string, num: boolean) =>
-    options(codes, type).map((o) => ({ v: num ? Number(o.code) : o.code, t: `${o.code} ${o.caption}` }));
+    options(codes, type).map((o) => ({ v: num ? Number(o.code) : o.code, t: `${o.caption} (${o.code})` }));
   return (
     <View pointerEvents={disabled ? 'none' : 'auto'} style={{ gap: 10, opacity: disabled ? 0.55 : 1 }}>
       <Choice label="Quadrant" value={value.quadrant} items={items('PMS.PriorityQuadrant', false) as { v: Quadrant; t: string }[]} onChange={(v) => set({ quadrant: v })} />
@@ -56,7 +56,7 @@ export function QuitForm({ codes, value, onChange, disabled = false }: { codes: 
       </View>
       {!value.due && !value.pinned && (
         <Choice label="Urgency (no due date)" value={value.urgency} onChange={(v) => set({ urgency: v })}
-          items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.code} ${o.caption}` }))} />
+          items={options(codes, 'PMS.PriorityUrgency').filter((o) => o.code !== '0').map((o) => ({ v: Number(o.code), t: `${o.caption} (${o.code})` }))} />
       )}
       <View style={s.row}><Text>Stop everything</Text><Switch value={value.pinned} onValueChange={(pinned) => set({ pinned })} /></View>
     </View>

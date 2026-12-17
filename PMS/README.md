@@ -45,7 +45,7 @@ Every project and task has a four-character code, e.g. `B312`. Sorting codes asc
 |---|---|---|
 | 1 | Quadrant (letter) | **A** Scheduled · **B** To Do List · **C** Futuristic · **D** Pending |
 | 2 | Urgency | **0** Overdue (computed) · **1** Preeminent · **2** Very Urgent · **3** Standard · **4** Not Urgent |
-| 3 | Importance | **1** Requested By Superior/Money Maker · **2** Goal Related · **3** Customer Related · **4** Work Enhancement |
+| 3 | Importance | **1** Superior/Money Maker · **2** Goal Related · **3** Customer Related · **4** Work Enhancement |
 | 4 | Time (effort) | **1** Quick Task · **2** Standard Effort · **3** Lengthy Task · **4** Labor Intensive |
 
 - **Urgency is automatic**, computed from business days (Mon–Fri, minus holidays you list) between today (Dallas time) and the due date:
@@ -56,10 +56,10 @@ Every project and task has a four-character code, e.g. `B312`. Sorting codes asc
 - Full rules: `docs/priority-management-coding/SKILL.md`; `scripts/pmc.py` there is the reference implementation.
 
 ### Status codes
-**Project Status:** `CMP` Completed · `CNC` Cancelled · `FTR` Future · `INP` In Progress · `ONG` Ongoing · `PND` Pending/On Hold
+**Project Status:** `CMP` Completed · `CNC` Cancelled · `FTR` Future · `INP` In Progress · `ONG` Ongoing · `PND` Pending
 
 **Task Status:** `1IP` In Progress · `1VR` Verifying · `2FU` Follow-Up · `2IQ` In Queue · `2RD` Redirect · `3ON` Ongoing ·
-`3OS` Staff Ongoing · `4AR` Awaiting Response · `4DG` Delegated · `4HD` Pending/On Hold · `4RV` Awaiting Review ·
+`3OS` Staff Ongoing · `4AR` Awaiting Response · `4DG` Delegated · `4HD` Pending · `4RV` Awaiting Review ·
 `4UR` Update Requested · `5CL` Cancelled · `5CP` Completed · `6RN` Renegotiate Deadline
 
 **Task filters** (which statuses each list shows; stored in `task_filter_statuses`, edit the rows to change them):
@@ -70,7 +70,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`, then `0005_caption_changes.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`

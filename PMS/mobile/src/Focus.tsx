@@ -60,12 +60,12 @@ export function Focus({ codes, projects, tasks, reload }: Props) {
                     <Text style={f.meta}>
                       {it.kind === 'task' ? `Task in ${(r as TaskRow).project_name ?? 'project'}` : 'Project'}{sharedLabel(r) ? ` · ${sharedLabel(r)}` : ''}
                     </Text>
-                    <Text style={f.meta}>{due.main}{due.sub ? ` · ${due.sub}` : ''} · {r.status} {r.status_caption}</Text>
+                    <Text style={f.meta}>{due.main}{due.sub ? ` · ${due.sub}` : ''} · {r.status_caption} ({r.status})</Text>
                     <View style={s.row}>
                       <TouchableOpacity onPress={() => setEditing(it)}><Text style={f.link}>Edit</Text></TouchableOpacity>
                       <TouchableOpacity onPress={() => setOpen(open === key ? null : key)}><Text style={f.link}>Change status</Text></TouchableOpacity>
                     </View>
-                    {open === key && <Choice label="Status" value={r.status} onChange={(v) => changeStatus(it, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />}
+                    {open === key && <Choice label="Status" value={r.status} onChange={(v) => changeStatus(it, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />}
                   </View>
                 );
               })}

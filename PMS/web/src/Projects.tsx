@@ -57,7 +57,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
         <input placeholder="New project…" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         <QuitFields codes={codes} value={quit} onChange={setQuit} />
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}</select></label>
+          {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}</select></label>
         <button type="submit">Add project</button>
       </form>}
       {error && <p className="note err">{error}</p>}
@@ -70,7 +70,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <td data-label="Project"><button className="link" onClick={() => openTasks(p.id)}>{p.name}</button></td>
               <td data-label="Status">
                 <select value={p.status} onChange={(e) => changeStatus(p.id, e.target.value)} aria-label={`Status of ${p.name}`}>
-                  {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.code} {o.caption}</option>)}
+                  {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                 </select>
               </td>
               <td data-label="Due"><Due r={p} /></td>
