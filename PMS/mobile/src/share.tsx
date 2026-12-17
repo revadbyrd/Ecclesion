@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { caption, type Codes } from './codes';
 import { Choice, s } from './QuitForm';
+import { fmtDate } from './format';
 import { supabase } from './supabase';
 import type { ActivityRow, Profile } from './types';
 
@@ -83,8 +84,8 @@ export function describe(a: ActivityRow, profiles: Record<string, Profile>, me: 
     const code = String(c.status[1]);
     parts.push(`status → ${code} ${caption(codes, type, code)}`);
   }
-  if (c.due_date) parts.push(`due date → ${c.due_date[1] ?? 'none'}`);
-  if (c.est_completion_date) parts.push(`est. completion → ${c.est_completion_date[1] ?? 'none'}`);
+  if (c.due_date) parts.push(`due date → ${fmtDate(c.due_date[1] as string | null) || 'none'}`);
+  if (c.est_completion_date) parts.push(`est. completion → ${fmtDate(c.est_completion_date[1] as string | null) || 'none'}`);
   if (c.notes) parts.push('notes updated');
   if (c.name || c.title) parts.push('renamed');
   if (c.quadrant || c.importance || c.effort || c.pinned || c.manual_urgency) parts.push('priority changed');

@@ -3,6 +3,7 @@ import { Alert, Button, Modal, ScrollView, Text, TextInput, View } from 'react-n
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { options, type Codes } from './codes';
 import { st } from './Projects';
+import { dateError, isoToUs, usToIso } from './format';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
 import { AssignField, type Person } from './share';
 import { supabase } from './supabase';
@@ -114,7 +115,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   const [notes, setNotes] = useState(t.notes ?? '');
   const [projectId, setProjectId] = useState(t.project_id);
   const [quit, setQuit] = useState<Quit>(quitOf(t));
-  const [est, setEst] = useState(t.est_completion_date ?? '');
+  const [est, setEst] = useState(isoToUs(t.est_completion_date));
   const [status, setStatus] = useState(t.status);
   const [assignee, setAssignee] = useState<Person | null>(personOf(t.assignee_id, t.assignee_name));
   const [error, setError] = useState('');
@@ -132,12 +133,12 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
       const problem = quitError(quit);
       if (problem) return setError(problem);
     }
-    if (est && !/^\d{4}-\d{2}-\d{2}$/.test(est)) return setError('Dates must look like 2026-12-24.');
+    if (dateError(est)) return setError(dateError(est));
     setBusy(true);
     const changes = mine
       ? { title: title.trim(), notes: notes.trim() || null, project_id: projectId, ...quitColumns(quit),
-          est_completion_date: est || null, status, assignee_id: assignee?.id ?? null }
-      : { notes: notes.trim() || null, est_completion_date: est || null, status }; // an assignee may change only these
+          est_completion_date: est.trim() ? usToIso(est) : null, status, assignee_id: assignee?.id ?? null }
+      : { notes: notes.trim() || null, est_completion_date: est.trim() ? usToIso(est) : null, status }; // an assignee may change only these
     const { error } = await supabase.from('tasks').update(changes).eq('id', t.id);
     setBusy(false);
     if (error) return setError(error.message);
@@ -185,7 +186,10 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
           items={[...(known ? [] : [{ v: t.project_id, t: t.project_name ?? 'Shared project' }]), ...ownProjects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
       </View>
       <QuitForm codes={codes} value={quit} onChange={setQuit} disabled={!mine} />
-      <TextInput style={s.input} placeholder="Estimated completion YYYY-MM-DD" value={est} onChangeText={setEst} autoCapitalize="none" />
+      <View>
+        <Text style={s.label}>Estimated completion</Text>
+        <TextInput style={s.input} placeholder="MM-DD-YYYY" value={est} onChangeText={setEst} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      </View>
       <Choice label="Status" value={status} onChange={setStatus}
         items={options(codes, 'PMS.TaskStatus').map((o) => ({ v: o.code, t: `${o.code} ${o.caption}` }))} />
       {mine && projectIsMine && <AssignField value={assignee} onChange={setAssignee} />}

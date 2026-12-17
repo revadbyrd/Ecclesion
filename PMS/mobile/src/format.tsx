@@ -6,16 +6,37 @@ type Dated = {
   due_date: string | null; closed_on: string | null; business_days_left: number | null;
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "2026-12-30" -> "Wed, Dec 30". Parsed by hand so the phone's time zone cannot shift the day. */
+/** "2026-12-30" -> "12-30-2026" (month-day-year), the format people type in the date boxes. */
+export function isoToUs(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso ?? '';
+  return `${m}-${d}-${y}`;
+}
+
+/** "2026-12-30" -> "Wed 12-30-2026": the weekday, then month-day-year. Parsed by hand so the phone's time zone cannot shift the day. */
 export function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
-  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
+  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${isoToUs(iso)}`;
 }
+
+/** Typed "12-30-2026" (also 12/30/2026, 12.30.2026, 1-5-2027) -> "2026-12-30", or null when it is not a real date. */
+export function usToIso(text: string): string | null {
+  const m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [mo, d, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** '' when the text is empty or a real date; otherwise the message to show. */
+export const dateError = (text: string): string =>
+  !text.trim() || usToIso(text) ? '' : 'Dates must look like 12-24-2026 (month-day-year).';
 
 /** Whole calendar days from `iso` to today in Chicago (the time zone the database uses for urgency). */
 function calendarDaysSince(iso: string): number {
