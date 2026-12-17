@@ -109,7 +109,8 @@ function Main({ userId }: { userId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.bar}>
-        <Text style={[styles.h1, { color: C.goldHi }]}>Ecclesion</Text>
+        <Text style={[styles.h1, { flex: 0, color: C.goldHi }]}>Ecclesion Priorities</Text>
+        <View style={styles.tabRow}>
         {([
           ['focus', 'Focus', focusItems(projects, tasks).length],
           ['projects', 'Projects', projects.filter((p) => !p.is_done).length],
@@ -120,7 +121,8 @@ function Main({ userId }: { userId: string }) {
             <Text style={[styles.tab, tab === key && styles.tabOn]}>{label}{n != null ? ` ${n}` : ''}</Text>
           </TouchableOpacity>
         ))}
-        <TouchableOpacity onPress={() => supabase.auth.signOut()}><Text style={styles.tab}>Out</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => supabase.auth.signOut()} style={styles.tabBtn}><Text style={styles.tab}>Sign out</Text></TouchableOpacity>
+        </View>
       </View>
       {!!error && <Text style={[styles.note, { color: C.alarm }]}>{error}</Text>}
       {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
@@ -136,8 +138,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.wine },
   pad: { flex: 1, padding: 16, gap: 10 },
   h1: { fontSize: 24, fontWeight: '800', flex: 1, color: C.wine },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.wine, borderBottomWidth: 4, borderBottomColor: C.gold },
-  tabBtn: { paddingHorizontal: 8, borderRadius: 999 },
+  bar: { gap: 6, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.wine, borderBottomWidth: 4, borderBottomColor: C.gold },
+  tabRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tabBtn: { paddingHorizontal: 6, borderRadius: 999 },
   tabBtnOn: { backgroundColor: C.gold },
   tab: { color: C.white, fontSize: 13, paddingVertical: 6, fontWeight: '600' },
   tabOn: { color: C.wine, fontWeight: '800' },
