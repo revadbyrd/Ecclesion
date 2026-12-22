@@ -7,6 +7,7 @@ import { Projects } from './Projects';
 import { Tasks } from './Tasks';
 import { ActivityTab, Notices, describe, useRealtime } from './share';
 import { downloadBackup } from './backup';
+import { ChangePassword } from './Password';
 import { byCode, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './types';
 
 export function App() {
@@ -26,7 +27,7 @@ export function App() {
   if (!configured)
     return <p className="note">Copy <code>.env.example</code> to <code>.env</code> and add your Supabase URL and anon key.</p>;
   if (!ready) return <p className="note">Loading…</p>;
-  return session ? <Board userId={session.user.id} /> : <SignIn />;
+  return session ? <Board userId={session.user.id} email={session.user.email ?? ''} /> : <SignIn />;
 }
 
 function SignIn() {
@@ -53,7 +54,7 @@ function SignIn() {
   );
 }
 
-function Board({ userId }: { userId: string }) {
+function Board({ userId, email }: { userId: string; email: string }) {
   const codes = useCodes();
   const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity'>('focus');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
@@ -129,6 +130,7 @@ function Board({ userId }: { userId: string }) {
           <p><b>Badge colors:</b> red = overdue, gold = urgency 1 (do now), light gold = 2 (very urgent), blue outline = 3 (standard), tan = 4 (not urgent). The number is always shown.</p>
           <p><b>Backup:</b> <button type="button" className="ghost" onClick={async () => setBackupMsg((await downloadBackup(userId)) || 'Backup downloaded. Keep the file somewhere private.')}>Download a backup copy of my data</button>
             {backupMsg && <span className="note"> {backupMsg}</span>}</p>
+          <ChangePassword email={email} />
         </div>
       )}
       {error && <p className="note err">{error}</p>}
