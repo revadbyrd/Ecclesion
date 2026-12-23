@@ -9,6 +9,7 @@ import { Projects } from './src/Projects';
 import { Tasks } from './src/Tasks';
 import { ActivityList, Notices, describe, useRealtime } from './src/share';
 import { Focus, focusItems } from './src/Focus';
+import { Account } from './src/Account';
 import { C } from './src/theme';
 import { byCode, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './src/types';
 
@@ -30,7 +31,7 @@ export default function App() {
       <View style={{ flex: 1, backgroundColor: C.ivory }}>
       {!configured ? <Text style={styles.note}>Copy .env.example to .env and add your Supabase URL and anon key.</Text>
         : !ready ? <Text style={styles.note}>Loading…</Text>
-        : session ? <Main userId={session.user.id} /> : <SignIn />}
+        : session ? <Main userId={session.user.id} email={session.user.email ?? ''} /> : <SignIn />}
       </View>
     </SafeAreaView>
     </SafeAreaProvider>
@@ -60,9 +61,9 @@ function SignIn() {
   );
 }
 
-function Main({ userId }: { userId: string }) {
+function Main({ userId, email }: { userId: string; email: string }) {
   const codes = useCodes();
-  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity'>('focus');
+  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity' | 'account'>('focus');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [activity, setActivity] = useState<ActivityRow[]>([]);
@@ -116,12 +117,12 @@ function Main({ userId }: { userId: string }) {
           ['projects', 'Projects', projects.filter((p) => !p.is_done).length],
           ['tasks', 'Tasks', tasks.filter((t) => !t.is_done).length],
           ['activity', 'Activity', null],
+          ['account', 'Account', null],
         ] as const).map(([key, label, n]) => (
           <TouchableOpacity key={key} onPress={() => setTab(key)} style={[styles.tabBtn, tab === key && styles.tabBtnOn]}>
             <Text style={[styles.tab, tab === key && styles.tabOn]}>{label}{n != null ? ` ${n}` : ''}</Text>
           </TouchableOpacity>
         ))}
-        <TouchableOpacity onPress={() => supabase.auth.signOut()} style={styles.tabBtn}><Text style={styles.tab}>Sign out</Text></TouchableOpacity>
         </View>
       </View>
       {!!error && <Text style={[styles.note, { color: C.alarm }]}>{error}</Text>}
@@ -129,6 +130,7 @@ function Main({ userId }: { userId: string }) {
       {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
       {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityList rows={activity} profiles={profiles} me={userId} codes={codes} />}
+      {tab === 'account' && <Account email={email} />}
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
     </View>
   );
