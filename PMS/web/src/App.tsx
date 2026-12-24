@@ -36,21 +36,20 @@ function SignIn() {
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
 
-  async function go(mode: 'in' | 'up') {
-    const creds = { email, password };
-    const { error } =
-      mode === 'in' ? await supabase.auth.signInWithPassword(creds) : await supabase.auth.signUp(creds);
-    setMsg(error ? error.message : mode === 'up' ? 'Check your email to confirm, then sign in.' : '');
+  // Accounts are added by an administrator in Supabase (Authentication -> Users); there is no public sign-up.
+  async function go() {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setMsg(error ? error.message : '');
   }
 
   return (
-    <form className="card signin" onSubmit={(e) => { e.preventDefault(); go('in'); }}>
+    <form className="card signin" onSubmit={(e) => { e.preventDefault(); go(); }}>
       <h1>Ecclesion Priorities</h1>
       <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       <button type="submit">Sign in</button>
-      <button type="button" className="ghost" onClick={() => go('up')}>Create account</button>
-      {msg && <p className="note">{msg}</p>}
+      <p className="note">Need an account? Ask your administrator to add you.</p>
+      {msg && <p className="note err">{msg}</p>}
     </form>
   );
 }
