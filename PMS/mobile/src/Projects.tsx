@@ -7,11 +7,13 @@ import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
 import { CodeBadge, dueText } from './format';
 import { C } from './theme';
-import type { ProjectRow } from './types';
+import type { Profile, ProjectRow, Role } from './types';
 
-type Props = { codes: Codes; projects: ProjectRow[]; reload: () => Promise<void>; openTasks: (projectId: string) => void };
+type Props = { codes: Codes; projects: ProjectRow[]; myRole: Role; people: Profile[]; reload: () => Promise<void>; openTasks: (projectId: string) => void };
 
-export function Projects({ codes, projects, reload, openTasks }: Props) {
+export function Projects({ codes, projects, myRole, people, reload, openTasks }: Props) {
+  const [ownerId, setOwnerId] = useState(''); // an admin may create a project for an executive ('' = me)
+  const executives = people.filter((x) => x.role === 'executive');
   const [name, setName] = useState('');
   const [quit, setQuit] = useState<Quit>(defaultQuit);
   const [status, setStatus] = useState('INP');
@@ -28,10 +30,10 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     const problem = quitError(quit);
     if (problem) return setError(problem);
     const { error } = await supabase.from('projects').insert({
-      name: name.trim(), ...quitColumns(quit), status,
+      name: name.trim(), ...quitColumns(quit), status, ...(myRole === 'admin' && ownerId ? { user_id: ownerId } : {}),
     });
     if (error) return setError(error.message);
-    setError(''); setName(''); setQuit(defaultQuit); setAdding(false);
+    setError(''); setName(''); setOwnerId(''); setQuit(defaultQuit); setAdding(false);
     await reload();
   }
 
@@ -55,11 +57,15 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <TextInput style={s.input} placeholder="New project…" value={name} onChangeText={setName} autoFocus />
               <QuitForm codes={codes} value={quit} onChange={setQuit} />
               <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
+              {myRole === 'admin' && executives.length > 0 && (
+                <Choice label="Owner" value={ownerId} onChange={setOwnerId}
+                  items={[{ v: '', t: 'Me' }, ...executives.map((x) => ({ v: x.id, t: `${x.display_name || x.email} (executive)` }))]} />
+              )}
               <Button title="Add project" color={C.wine} onPress={add} />
             </View>
           )}
           {!!error && <Text style={st.err}>{error}</Text>}
-          <ScopeChoice value={scope} onChange={setScope} />
+          <ScopeChoice value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer' || p.role === 'manager')} />
         </View>
       }
       renderItem={({ item: p }) => (
@@ -73,8 +79,8 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
           </Text>
           {!!sharedLabel(p) && <Text style={st.meta}>{sharedLabel(p)}</Text>}
           <View style={s.row}>
-            <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>Edit</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>{p.role === 'viewer' ? 'View' : 'Edit'}</Text></TouchableOpacity>
+            {p.role !== 'viewer' && <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>}
           </View>
           {open === p.id && (
             <Choice label="Status" value={p.status} onChange={(v) => changeStatus(p.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />

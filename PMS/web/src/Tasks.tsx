@@ -7,7 +7,7 @@ import { TaskEditor } from './Editor';
 import { QuitFields, defaultQuit, quitColumns, quitError, type Quit } from './QuitFields';
 import { ScopeSelect, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
-import type { ProjectRow, TaskRow } from './types';
+import type { Role, ProjectRow, TaskRow } from './types';
 
 type Props = {
   codes: Codes;
@@ -15,10 +15,13 @@ type Props = {
   tasks: TaskRow[];
   projectId: string; // 'all' or a project id
   setProjectId: (id: string) => void;
+  myRole: Role;
+  myId: string;
   reload: () => Promise<void>;
 };
 
-export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload }: Props) {
+export function Tasks({ codes, projects, tasks, projectId, setProjectId, myRole, myId, reload }: Props) {
+  const [ownerId, setOwnerId] = useState(''); // admins may choose who owns a new task ('' = me)
   const [title, setTitle] = useState('');
   const [quit, setQuit] = useState<Quit>(defaultQuit);
   const [est, setEst] = useState('');
@@ -34,11 +37,15 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   );
   // New tasks can go into a project you own or one assigned to you (those tasks are private to you).
   const selected = projects.find((p) => p.id === projectId);
-  const openProjects = projects.filter((p) => !p.is_done);
+  const openProjects = projects.filter((p) => !p.is_done && p.role !== 'viewer');
   const target = projectId === 'all'
     ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? ''
-    : selected && !selected.is_done ? projectId : '';
+    : selected && !selected.is_done && selected.role !== 'viewer' ? projectId : '';
   const targetProject = projects.find((p) => p.id === target);
+  // An admin may pick who owns the new task: themselves, the project's owner, or its assignee.
+  const ownerOptions = myRole === 'admin' && targetProject?.role === 'manager' ? [targetProject.user_id] : []; // an executive's project: the task may be the executive's
+  const ownerLabel = (id: string) => (id === targetProject?.user_id ? targetProject.owner_name : null);
+  const chosenOwner = ownerOptions.includes(ownerId) ? ownerId : '';
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +55,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
       project_id: target, title: title.trim(), ...quitColumns(quit),
-      est_completion_date: est || null, status,
+      est_completion_date: est || null, status, ...(chosenOwner ? { user_id: chosenOwner } : {}),
     });
     if (error) return setError(error.message);
     setError(''); setTitle(''); setQuit(defaultQuit); setEst(''); setAdding(false);
@@ -70,7 +77,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           {projects.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</select></label>
         <label>Show <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           {options(codes, 'PMS.TaskFilter').map((o) => <option key={o.code} value={o.code}>{o.caption}</option>)}</select></label>
-        <ScopeSelect value={scope} onChange={setScope} />
+        <ScopeSelect value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer' || t.role === 'manager')} />
         <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New task'}</button>
       </div>
       {adding && <form className="add card formcard" onSubmit={add}>
@@ -79,6 +86,13 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <label>Est. completion <input type="date" value={est} onChange={(e) => setEst(e.target.value)} /></label>
         <label>Status <select value={status} onChange={(e) => setStatus(e.target.value)}>
           {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}</select></label>
+        {ownerOptions.length > 0 && (
+          <label>Owner <select value={chosenOwner} onChange={(e) => setOwnerId(e.target.value)}>
+            <option value="">Me</option>
+            {ownerOptions.map((id) =>
+              <option key={id} value={id}>{ownerLabel(id) ?? 'someone'}</option>)}
+          </select></label>
+        )}
         <button type="submit" disabled={!target}>Add task</button>
         {targetProject && (
           <p className="note full">New tasks go into <b>{targetProject.name}</b>.
@@ -95,7 +109,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
               <td data-label="Task">{t.title}</td>
               {projectId === 'all' && <td data-label="Project">{t.project_name}</td>}
               <td data-label="Status">
-                <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`}>
+                <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`} disabled={t.role === 'viewer'}>
                   {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                 </select>
               </td>
@@ -104,7 +118,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
                 {fmtDate(t.est_completion_date)}{t.est_late ? ' ⚠ after due date' : ''}
               </td>
               <td data-label="Shared" className="shared">{sharedLabel(t)}</td>
-              <td className="rowact"><button className="ghost" onClick={() => setEditing(t)}>Edit</button></td>
+              <td className="rowact"><button className="ghost" onClick={() => setEditing(t)}>{t.role === 'viewer' ? 'View' : 'Edit'}</button></td>
             </tr>
           ))}
           {shown.length === 0 && <tr><td colSpan={8} className="note">No tasks match.</td></tr>}

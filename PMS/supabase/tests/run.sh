@@ -11,4 +11,5 @@ $P -f view_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 $P -f grants_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 $P -f sharing_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 $P -f assignee_tasks_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
+$P -f roles_test.sql 2>&1 | grep -E "NOTICE|ERROR|ASSERT" || true
 python3 -I compare_urgency.py "psql $1"

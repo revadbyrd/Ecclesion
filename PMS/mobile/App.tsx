@@ -80,7 +80,7 @@ function Main({ userId, email }: { userId: string; email: string }) {
       supabase.from('projects_ranked').select('*'),
       supabase.from('tasks_ranked').select('*'),
       supabase.from('activity').select('*').order('id', { ascending: false }).limit(50),
-      supabase.from('profiles').select('id,email,display_name'),
+      supabase.from('profiles').select('id,email,display_name,role'),
     ]);
     const failed = p.error ?? t.error ?? a.error ?? pr.error;
     if (failed) return setError(failed.message);
@@ -127,10 +127,10 @@ function Main({ userId, email }: { userId: string; email: string }) {
       </View>
       {!!error && <Text style={[styles.note, { color: C.alarm }]}>{error}</Text>}
       {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
-      {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
-      {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
+      {tab === 'projects' && <Projects codes={codes} projects={projects} myRole={profiles[userId]?.role ?? 'user'} people={Object.values(profiles)} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
+      {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} myRole={profiles[userId]?.role ?? 'user'} myId={userId} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityList rows={activity} profiles={profiles} me={userId} codes={codes} />}
-      {tab === 'account' && <Account email={email} />}
+      {tab === 'account' && <Account email={email} role={profiles[userId]?.role ?? 'user'} people={Object.values(profiles)} me={userId} reload={load} />}
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
     </View>
   );

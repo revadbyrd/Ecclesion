@@ -8,7 +8,8 @@ import { Tasks } from './Tasks';
 import { ActivityTab, Notices, describe, useRealtime } from './share';
 import { downloadBackup } from './backup';
 import { ChangePassword } from './Password';
-import { byCode, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './types';
+import { Roles } from './Roles';
+import { byCode, ROLE_LABEL, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './types';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -56,7 +57,7 @@ function SignIn() {
 
 function Board({ userId, email }: { userId: string; email: string }) {
   const codes = useCodes();
-  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity'>('focus');
+  const [tab, setTab] = useState<'focus' | 'projects' | 'tasks' | 'activity' | 'roles'>('focus');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [activity, setActivity] = useState<ActivityRow[]>([]);
@@ -75,7 +76,7 @@ function Board({ userId, email }: { userId: string; email: string }) {
       supabase.from('projects_ranked').select('*'),
       supabase.from('tasks_ranked').select('*'),
       supabase.from('activity').select('*').order('id', { ascending: false }).limit(50),
-      supabase.from('profiles').select('id,email,display_name'),
+      supabase.from('profiles').select('id,email,display_name,role'),
     ]);
     const failed = p.error ?? t.error ?? a.error ?? pr.error;
     if (failed) return setError(failed.message);
@@ -102,6 +103,7 @@ function Board({ userId, email }: { userId: string; email: string }) {
   });
 
   if (!codes) return <p className="note">Loading…</p>;
+  const myRole = profiles[userId]?.role ?? 'user';
   return (
     <main>
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
@@ -113,6 +115,7 @@ function Board({ userId, email }: { userId: string; email: string }) {
             ['projects', 'Projects', projects.filter((p) => !p.is_done).length],
             ['tasks', 'Tasks', tasks.filter((t) => !t.is_done).length],
             ['activity', 'Activity', null],
+            ...(myRole === 'executive' ? [['roles', 'Roles', null] as const] : []),
           ] as const).map(([key, label, n]) => (
             <button key={key} className={`tab${tab === key ? ' on' : ''}`} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined}>
               {label}{n != null && <span className="count">{n}</span>}
@@ -130,13 +133,18 @@ function Board({ userId, email }: { userId: string; email: string }) {
           <p><b>Badge colors:</b> red = overdue, gold = urgency 1 (do now), light gold = 2 (very urgent), blue outline = 3 (standard), tan = 4 (not urgent). The number is always shown.</p>
           <p><b>Backup:</b> <button type="button" className="ghost" onClick={async () => setBackupMsg((await downloadBackup(userId)) || 'Backup downloaded. Keep the file somewhere private.')}>Download a backup copy of my data</button>
             {backupMsg && <span className="note"> {backupMsg}</span>}</p>
+          <p><b>Your role:</b> {ROLE_LABEL[profiles[userId]?.role ?? 'user']}.{' '}
+            {profiles[userId]?.role === 'executive' && 'You can view every project and task and manage roles on the Roles tab. You can change only your own records and ones assigned to you; everyone else\'s opens view-only.'}
+            {profiles[userId]?.role === 'admin' && 'You can view and change your own records and every record an executive owns, and you can create records for yourself or for an executive. You can delete only what you own.'}
+            {(profiles[userId]?.role ?? 'user') === 'user' && 'You see your own records and ones assigned to you.'}</p>
           <ChangePassword email={email} />
         </div>
       )}
       {error && <p className="note err">{error}</p>}
       {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
-      {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
-      {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
+      {tab === 'projects' && <Projects codes={codes} projects={projects} myRole={myRole} people={Object.values(profiles)} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
+      {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} myRole={myRole} myId={userId} projectId={projectId} setProjectId={setProjectId} reload={load} />}
+      {tab === 'roles' && myRole === 'executive' && <Roles profiles={profiles} me={userId} reload={load} />}
       {tab === 'activity' && <ActivityTab rows={activity} profiles={profiles} me={userId} codes={codes} />}
     </main>
   );

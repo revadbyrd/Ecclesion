@@ -3,11 +3,11 @@ import { Alert, Button, Modal, ScrollView, Text, TextInput, View } from 'react-n
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { options, type Codes } from './codes';
 import { st } from './Projects';
-import { dateError, isoToUs, usToIso } from './format';
+import { CodeBadge, dateError, dueText, isoToUs, usToIso } from './format';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
 import { AssignField, type Person } from './share';
 import { supabase } from './supabase';
-import type { ProjectRow, TaskRow } from './types';
+import { isEditor, type ProjectRow, type TaskRow } from './types';
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -24,10 +24,32 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
+// Read-only view of a record you can see only because of your role (executive or admin).
+function ViewOnly({ title, onClose, r, rows }: { title: string; onClose: () => void; r: ProjectRow | TaskRow; rows: [string, string | null | undefined][] }) {
+  const due = dueText(r);
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <Text>You can see this because of your role. Only <Text style={{ fontWeight: '700' }}>{r.owner_name ?? 'its owner'}</Text> can change it.</Text>
+      <CodeBadge r={r} />
+      {rows.map(([k, v]) => (
+        <View key={k}><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>{k}</Text><Text>{v || '—'}</Text></View>
+      ))}
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Due</Text><Text>{due.main}{due.sub ? ` · ${due.sub}` : ''}</Text></View>
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Owner</Text><Text>{r.owner_name ?? '—'}</Text></View>
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Assigned to</Text><Text>{r.assignee_name ?? 'nobody'}</Text></View>
+      <Button title="Close" color="#16306b" onPress={onClose} />
+    </Sheet>
+  );
+}
+
 const confirm = (title: string, message: string, label: string, destructive: boolean, onYes: () => void) =>
   Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, style: destructive ? 'destructive' : 'default', onPress: onYes }]);
 
 const personOf = (id: string | null, name: string | null): Person | null => (id ? { id, label: name ?? 'someone' } : null);
+
+function ManagerNote({ owner }: { owner: string | null }) {
+  return <Note><Text>This belongs to <Text style={{ fontWeight: '700' }}>{owner ?? 'an executive'}</Text>. As an admin you can change anything on it except who owns it.</Text></Note>;
+}
 
 function Note({ children }: { children: ReactNode }) {
   return <View style={{ backgroundColor: '#f3ecf9', borderRadius: 8, padding: 10, gap: 6 }}>{children}</View>;
@@ -36,7 +58,7 @@ function Note({ children }: { children: ReactNode }) {
 type Common = { onClose: () => void; onSaved: () => Promise<void> };
 
 export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & { codes: Codes; project: ProjectRow }) {
-  const mine = p.role === 'owner';
+  const mine = isEditor(p);
   const [name, setName] = useState(p.name);
   const [notes, setNotes] = useState(p.notes ?? '');
   const [quit, setQuit] = useState<Quit>(quitOf(p));
@@ -85,8 +107,11 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     });
   }
 
+  if (p.role === 'viewer')
+    return <ViewOnly title="View project" onClose={onClose} r={p} rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
   return (
     <Sheet title="Edit project" onClose={onClose}>
+      {p.role === 'manager' && <ManagerNote owner={p.owner_name} />}
       {!mine && (
         <Note>
           <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{p.owner_name ?? 'someone'}</Text>. You can change the status and notes. Everything else is set by them.</Text>
@@ -103,14 +128,14 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
       <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
-      {mine && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
+      {p.can_delete && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }
 
 export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   Common & { codes: Codes; projects: ProjectRow[]; task: TaskRow }) {
-  const mine = t.role === 'owner';
+  const mine = isEditor(t);
   const [title, setTitle] = useState(t.title);
   const [notes, setNotes] = useState(t.notes ?? '');
   const [projectId, setProjectId] = useState(t.project_id);
@@ -125,7 +150,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   const ownProjects = projects.filter((p) => !p.is_done || p.id === t.project_id);
   const known = ownProjects.some((p) => p.id === t.project_id);
   const inProject = projects.find((p) => p.id === projectId);
-  const projectIsMine = !inProject || inProject.role === 'owner';
+  const projectIsMine = !inProject || isEditor(inProject);
 
   async function save() {
     if (mine) {
@@ -165,8 +190,12 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
     });
   }
 
+  if (t.role === 'viewer')
+    return <ViewOnly title="View task" onClose={onClose} r={t}
+      rows={[['Task', t.title], ['Project', t.project_name], ['Status', t.status_caption], ['Estimated completion', t.est_completion_date], ['Notes', t.notes]]} />;
   return (
     <Sheet title="Edit task" onClose={onClose}>
+      {t.role === 'manager' && <ManagerNote owner={t.owner_name} />}
       {!mine && (
         <Note>
           {t.assignee_id ? (
@@ -205,7 +234,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
       <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
-      {mine && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
+      {t.can_delete && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }

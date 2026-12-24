@@ -39,6 +39,27 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 
 **Status drives completion.** Setting a project to `CMP`/`CNC`, or a task to `5CP`/`5CL`, closes it.
 
+## Roles: executive, admin, user
+
+Everyone starts as **user**. A person's role decides which records they can **see**:
+
+| Role | Sees | Can change | Can delete |
+|---|---|---|---|
+| user | records they own and records assigned to them | what they own (and, as an assignee, what the sharing rules allow) | what they own |
+| admin | the same, plus every record owned by an **executive** | everything they can see, except who owns a record | only what they own |
+| executive | every project and task | only what they own (and what the sharing rules allow as an assignee) | only what they own |
+
+* **Who owns a new record:** executives and users own everything they create. An **admin** may create a project or task for **themselves or for an executive**, never for anyone else (a task for an executive is possible only inside an executive's project). An existing record's owner never changes.
+* **Deleting a project always deletes its tasks**, whoever owns them; an assignee is told how many of their own tasks went.
+* A record you can see but may not change opens in a "View" screen with no Save, and the database refuses any change. A task an admin adds to an executive's project belongs to the admin unless the admin picks the executive as owner. Records that other people keep to themselves (an assignee's own tasks) are visible to an executive but not to an admin. The Activity feed shows items you own or are assigned, plus (for an admin) the executive-owned records they manage.
+* **Role changes are logged** in the Activity feed: the person concerned and every executive can see who changed whose role, from what to what.
+* **Roles screen (executives only):** the **Roles** tab on the website, and **Manage roles** on the phone's Account tab, change anyone's role. There must always be one executive. The first executive is set in the Supabase SQL Editor:
+
+```sql
+update profiles set role = 'executive' where lower(email) = lower('someone@example.org');
+```
+
+
 ## The QUIT Priority system
 Every project and task has a four-character code, e.g. `B312`. Sorting codes ascending gives the order to work.
 **Q**uadrant · **U**rgency · **I**mportance · **T**ime (effort).
@@ -72,7 +93,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`, then `0005_caption_changes.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`, then `0005_caption_changes.sql`, then `0006_roles.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`
