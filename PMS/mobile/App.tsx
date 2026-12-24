@@ -43,10 +43,10 @@ function SignIn() {
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
 
-  async function go(up: boolean) {
-    const creds = { email, password };
-    const { error } = up ? await supabase.auth.signUp(creds) : await supabase.auth.signInWithPassword(creds);
-    setMsg(error ? error.message : up ? 'Check your email to confirm, then sign in.' : '');
+  // Accounts are added by an administrator in Supabase (Authentication -> Users); there is no public sign-up.
+  async function go() {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setMsg(error ? error.message : '');
   }
 
   return (
@@ -54,8 +54,8 @@ function SignIn() {
       <Text style={[styles.h1, { flex: 0, fontSize: 28 }]}>Ecclesion Priorities</Text>
       <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-      <Button title="Sign in" color={C.wine} onPress={() => go(false)} />
-      <Button title="Create account" color={C.royal} onPress={() => go(true)} />
+      <Button title="Sign in" color={C.wine} onPress={go} />
+      <Text style={styles.note}>Need an account? Ask your administrator to add you.</Text>
       {!!msg && <Text style={styles.note}>{msg}</Text>}
     </View>
   );
