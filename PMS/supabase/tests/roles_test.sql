@@ -1,0 +1,122 @@
+-- Roles (0006). E executive, M admin, U user, V user, X a second executive.
+--   E owns PE (+task TE); M owns PM; U owns PU (assigned to V, +task TU); V owns PV.
+begin;
+insert into auth.users (id, email) values
+  ('e0000000-0000-0000-0000-000000000006','e6@x.org'),('a0000000-0000-0000-0000-000000000006','m6@x.org'),
+  ('b0000000-0000-0000-0000-000000000006','u6@x.org'),('c0000000-0000-0000-0000-000000000006','v6@x.org'),
+  ('d0000000-0000-0000-0000-000000000006','x6@x.org');
+create temp table ids (name text primary key, id uuid);
+grant all on ids to authenticated;
+insert into ids values ('E','e0000000-0000-0000-0000-000000000006'),('M','a0000000-0000-0000-0000-000000000006'),
+  ('U','b0000000-0000-0000-0000-000000000006'),('V','c0000000-0000-0000-0000-000000000006'),('X','d0000000-0000-0000-0000-000000000006'),
+  ('PE','11111111-0000-0000-0000-000000000006'),('PM','22222222-0000-0000-0000-000000000006'),
+  ('PU','33333333-0000-0000-0000-000000000006'),('PV','44444444-0000-0000-0000-000000000006'),
+  ('TE','55555555-0000-0000-0000-000000000006'),('TU','66666666-0000-0000-0000-000000000006');
+create function pg_temp.id(n text) returns uuid language sql as $$ select id from ids where name = n $$;
+create function pg_temp.as_user(n text) returns void language sql as $$ select set_config('request.uid', pg_temp.id(n)::text, true) $$;
+grant execute on function pg_temp.id(text), pg_temp.as_user(text) to authenticated;
+
+-- roles are assigned by an administrator in the database (no signed-in user here)
+update profiles set role = 'executive' where id in (pg_temp.id('E'), pg_temp.id('X'));
+update profiles set role = 'admin' where id = pg_temp.id('M');
+do $$ begin assert (select role from profiles where id = pg_temp.id('U')) = 'user', 'default role is user'; end $$;
+
+set local role authenticated;
+select pg_temp.as_user('E');
+insert into projects (id, name, quadrant, importance, effort, due_date) values (pg_temp.id('PE'), 'Exec project', 'B', 2, 2, '2099-01-01');
+insert into tasks (id, project_id, title, quadrant, importance, effort, due_date) values (pg_temp.id('TE'), pg_temp.id('PE'), 'exec task', 'B', 2, 2, '2099-01-01');
+select pg_temp.as_user('M');
+insert into projects (id, name, quadrant, importance, effort, due_date) values (pg_temp.id('PM'), 'Admin project', 'B', 2, 2, '2099-01-01');
+select pg_temp.as_user('U');
+insert into projects (id, name, quadrant, importance, effort, due_date) values (pg_temp.id('PU'), 'User project', 'B', 2, 2, '2099-01-01');
+insert into tasks (id, project_id, title, quadrant, importance, effort, due_date) values (pg_temp.id('TU'), pg_temp.id('PU'), 'user task', 'B', 2, 2, '2099-01-01');
+update projects set assignee_id = pg_temp.id('V') where id = pg_temp.id('PU');
+select pg_temp.as_user('V');
+insert into projects (id, name, quadrant, importance, effort, due_date) values (pg_temp.id('PV'), 'V project', 'B', 2, 2, '2099-01-01');
+
+-- user: only what they own or are assigned, exactly as before
+select pg_temp.as_user('U');
+do $$ begin
+  assert (select count(*) from projects) = 1, 'U sees only their own project';
+  assert (select count(*) from tasks) = 1, 'U sees only their own task';
+  assert (select count(*) from profiles where id = pg_temp.id('E')) = 0, 'U cannot read an executive profile';
+end $$;
+select pg_temp.as_user('V');
+do $$ begin
+  assert (select count(*) from projects) = 2, 'V sees own project and the one assigned to them';
+  assert (select role from projects_ranked where id = pg_temp.id('PU')) = 'assignee';
+  assert (select count(*) from projects where id in (pg_temp.id('PE'), pg_temp.id('PM'))) = 0, 'V sees no executive/admin project';
+end $$;
+
+-- admin: own records + executive-owned records, nothing from ordinary users
+select pg_temp.as_user('M');
+do $$ begin
+  assert (select count(*) from projects) = 2, 'M sees own + the executive project';
+  assert (select count(*) from projects where id = pg_temp.id('PE')) = 1;
+  assert (select count(*) from projects where id in (pg_temp.id('PU'), pg_temp.id('PV'))) = 0, 'M cannot see user projects';
+  assert (select count(*) from tasks) = 1 and (select count(*) from tasks where id = pg_temp.id('TE')) = 1, 'M sees the executive task only';
+  assert (select role from projects_ranked where id = pg_temp.id('PM')) = 'owner';
+  assert (select role from projects_ranked where id = pg_temp.id('PE')) = 'viewer', 'executive project is view-only for M';
+  assert (select role from tasks_ranked where id = pg_temp.id('TE')) = 'viewer';
+  assert (select project_name from tasks_ranked where id = pg_temp.id('TE')) = 'Exec project';
+  assert (select owner_name from projects_ranked where id = pg_temp.id('PE')) = 'e6@x.org', 'M can read the executive name';
+  assert (select count(*) from profiles where id = pg_temp.id('U')) = 0, 'M cannot read an ordinary user profile';
+end $$;
+
+-- executive: everything
+select pg_temp.as_user('E');
+do $$ begin
+  assert (select count(*) from projects) = 4, 'E sees every project';
+  assert (select count(*) from tasks) = 2, 'E sees every task';
+  assert (select count(*) from projects_ranked) = 4 and (select count(*) from tasks_ranked) = 2;
+  assert (select role from projects_ranked where id = pg_temp.id('PE')) = 'owner';
+  assert (select role from projects_ranked where id = pg_temp.id('PU')) = 'viewer';
+  assert (select role from tasks_ranked where id = pg_temp.id('TU')) = 'viewer';
+  assert (select count(*) from profiles) = 5, 'E can read every profile';
+end $$;
+select pg_temp.as_user('X');
+do $$ begin assert (select count(*) from projects) = 4, 'a second executive sees every project'; end $$;
+
+-- viewing is read-only
+select pg_temp.as_user('E');
+do $$ declare n int; failed boolean := false; begin
+  update projects set name = 'hacked' where id = pg_temp.id('PU'); get diagnostics n = row_count;
+  assert n = 0, 'E cannot edit a user project';
+  update tasks set status = '1IP' where id = pg_temp.id('TU'); get diagnostics n = row_count;
+  assert n = 0, 'E cannot change a user task';
+  delete from projects where id = pg_temp.id('PV'); get diagnostics n = row_count;
+  assert n = 0, 'E cannot delete a user project';
+  begin insert into tasks (project_id, title, quadrant, importance, effort) values (pg_temp.id('PU'), 'sneak', 'B', 2, 2); exception when others then failed := true; end;
+  assert failed, 'E cannot add a task to someone else''s project';
+end $$;
+select pg_temp.as_user('M');
+do $$ declare n int; begin
+  update projects set name = 'hacked' where id = pg_temp.id('PE'); get diagnostics n = row_count;
+  assert n = 0, 'M cannot edit an executive project';
+  delete from tasks where id = pg_temp.id('TE'); get diagnostics n = row_count;
+  assert n = 0, 'M cannot delete an executive task';
+end $$;
+
+-- nobody can promote themselves
+select pg_temp.as_user('U');
+do $$ declare failed boolean := false; n int; begin
+  begin update profiles set role = 'executive' where id = pg_temp.id('U'); get diagnostics n = row_count; exception when others then failed := true; end;
+  assert failed or n = 0, 'U cannot change their own role';
+  assert (select role from profiles where id = pg_temp.id('U')) = 'user';
+  update profiles set display_name = 'Una' where id = pg_temp.id('U');   -- own name is still editable
+end $$;
+select pg_temp.as_user('M');
+do $$ declare failed boolean := false; begin
+  begin update profiles set role = 'executive' where id = pg_temp.id('M'); exception when others then failed := true; end;
+  assert failed, 'M cannot promote themselves';
+end $$;
+-- a stranger signed out sees nothing
+reset role; select set_config('request.uid', '', true);
+set local role anon;
+do $$ declare failed boolean := false; begin
+  begin perform count(*) from projects; exception when others then failed := true; end;
+  assert failed, 'anon cannot read projects';
+end $$;
+reset role;
+do $$ begin raise notice 'roles_test: all assertions passed'; end $$;
+rollback;

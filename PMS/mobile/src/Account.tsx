@@ -5,7 +5,13 @@ import { C } from './theme';
 
 // Account screen: change your own password, or sign out.
 // The current password is checked first by signing in again.
-export function Account({ email }: { email: string }) {
+const ROLE_TEXT = {
+  executive: 'Executive. You can view every project and task. You can change only your own and ones assigned to you.',
+  admin: 'Admin. You can view your own records and every record an executive owns. You can change only your own and ones assigned to you.',
+  user: 'User. You see your own records and ones assigned to you.',
+} as const;
+
+export function Account({ email, role }: { email: string; role: 'executive' | 'admin' | 'user' }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
@@ -33,6 +39,8 @@ export function Account({ email }: { email: string }) {
     <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
       <Text style={s.h}>Signed in as</Text>
       <Text style={s.val}>{email}</Text>
+      <Text style={[s.h, { marginTop: 14 }]}>Your role</Text>
+      <Text style={s.val}>{ROLE_TEXT[role]}</Text>
       <Text style={[s.h, { marginTop: 14 }]}>Change my password</Text>
       <TextInput style={s.input} placeholder="Current password" secureTextEntry autoCapitalize="none" value={current} onChangeText={setCurrent} />
       <TextInput style={s.input} placeholder="New password (8+ characters)" secureTextEntry autoCapitalize="none" value={next} onChangeText={setNext} />

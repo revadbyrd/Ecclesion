@@ -147,3 +147,7 @@ fieldset.bare:disabled label { opacity: .6; }
 }
 
 .pwform { display: grid; gap: .5rem; max-width: 22rem; margin: .6rem 0; }
+
+.viewonly { display: grid; grid-template-columns: max-content 1fr; gap: .35rem .9rem; margin: .5rem 0; }
+.viewonly dt { color: var(--muted); font-weight: 600; }
+.viewonly dd { margin: 0; overflow-wrap: anywhere; }

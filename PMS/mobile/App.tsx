@@ -80,7 +80,7 @@ function Main({ userId, email }: { userId: string; email: string }) {
       supabase.from('projects_ranked').select('*'),
       supabase.from('tasks_ranked').select('*'),
       supabase.from('activity').select('*').order('id', { ascending: false }).limit(50),
-      supabase.from('profiles').select('id,email,display_name'),
+      supabase.from('profiles').select('id,email,display_name,role'),
     ]);
     const failed = p.error ?? t.error ?? a.error ?? pr.error;
     if (failed) return setError(failed.message);
@@ -130,7 +130,7 @@ function Main({ userId, email }: { userId: string; email: string }) {
       {tab === 'projects' && <Projects codes={codes} projects={projects} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
       {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityList rows={activity} profiles={profiles} me={userId} codes={codes} />}
-      {tab === 'account' && <Account email={email} />}
+      {tab === 'account' && <Account email={email} role={profiles[userId]?.role ?? 'user'} />}
       <Notices items={notices} dismiss={(k) => setNotices((n) => n.filter((x) => x.key !== k))} />
     </View>
   );

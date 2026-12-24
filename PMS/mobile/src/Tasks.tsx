@@ -31,8 +31,8 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const shown = tasks.filter((t) => (projectId === 'all' || t.project_id === projectId) && (codes.filters[filter] ?? []).includes(t.status) && inScope(t, scope));
   // New tasks can go into a project you own or one assigned to you (those tasks are private to you).
   const selected = projects.find((p) => p.id === projectId);
-  const openProjects = projects.filter((p) => !p.is_done);
-  const target = projectId === 'all' ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? '' : selected && !selected.is_done ? projectId : '';
+  const openProjects = projects.filter((p) => !p.is_done && p.role !== 'viewer');
+  const target = projectId === 'all' ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? '' : selected && !selected.is_done && selected.role !== 'viewer' ? projectId : '';
   const targetProject = projects.find((p) => p.id === target);
 
   async function add() {
@@ -64,7 +64,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <View style={{ gap: 10 }}>
           <Choice label="Project" value={projectId} onChange={setProjectId}
             items={[{ v: 'all', t: 'All projects' }, ...projects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
-          <ScopeChoice value={scope} onChange={setScope} />
+          <ScopeChoice value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer')} />
           <Choice label="Show" value={filter} onChange={setFilter}
             items={options(codes, 'PMS.TaskFilter').map((o) => ({ v: o.code, t: o.caption }))} />
           <Button title={adding ? 'Close' : '+ New task'} color={C.wine} onPress={() => setAdding(!adding)} />
@@ -98,8 +98,8 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           )}
           {!!sharedLabel(t) && <Text style={st.meta}>{sharedLabel(t)}</Text>}
           <View style={s.row}>
-            <TouchableOpacity onPress={() => setEditing(t)}><Text style={st.link}>Edit</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setEditing(t)}><Text style={st.link}>{t.role === 'viewer' ? 'View' : 'Edit'}</Text></TouchableOpacity>
+            {t.role !== 'viewer' && <TouchableOpacity onPress={() => setOpen(open === t.id ? null : t.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>}
           </View>
           {open === t.id && (
             <Choice label="Status" value={t.status} onChange={(v) => changeStatus(t.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />

@@ -34,10 +34,10 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   );
   // New tasks can go into a project you own or one assigned to you (those tasks are private to you).
   const selected = projects.find((p) => p.id === projectId);
-  const openProjects = projects.filter((p) => !p.is_done);
+  const openProjects = projects.filter((p) => !p.is_done && p.role !== 'viewer');
   const target = projectId === 'all'
     ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? ''
-    : selected && !selected.is_done ? projectId : '';
+    : selected && !selected.is_done && selected.role !== 'viewer' ? projectId : '';
   const targetProject = projects.find((p) => p.id === target);
 
   async function add(e: React.FormEvent) {
@@ -70,7 +70,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           {projects.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</select></label>
         <label>Show <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           {options(codes, 'PMS.TaskFilter').map((o) => <option key={o.code} value={o.code}>{o.caption}</option>)}</select></label>
-        <ScopeSelect value={scope} onChange={setScope} />
+        <ScopeSelect value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer')} />
         <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New task'}</button>
       </div>
       {adding && <form className="add card formcard" onSubmit={add}>
@@ -95,7 +95,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
               <td data-label="Task">{t.title}</td>
               {projectId === 'all' && <td data-label="Project">{t.project_name}</td>}
               <td data-label="Status">
-                <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`}>
+                <select value={t.status} onChange={(e) => changeStatus(t.id, e.target.value)} aria-label={`Status of ${t.title}`} disabled={t.role === 'viewer'}>
                   {statuses.map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                 </select>
               </td>
@@ -104,7 +104,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
                 {fmtDate(t.est_completion_date)}{t.est_late ? ' ⚠ after due date' : ''}
               </td>
               <td data-label="Shared" className="shared">{sharedLabel(t)}</td>
-              <td className="rowact"><button className="ghost" onClick={() => setEditing(t)}>Edit</button></td>
+              <td className="rowact"><button className="ghost" onClick={() => setEditing(t)}>{t.role === 'viewer' ? 'View' : 'Edit'}</button></td>
             </tr>
           ))}
           {shown.length === 0 && <tr><td colSpan={8} className="note">No tasks match.</td></tr>}

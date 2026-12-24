@@ -39,6 +39,26 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 
 **Status drives completion.** Setting a project to `CMP`/`CNC`, or a task to `5CP`/`5CL`, closes it.
 
+## Roles: executive, admin, user
+
+Everyone starts as **user**. A person's role decides which records they can **see**:
+
+| Role | Sees |
+|---|---|
+| user | records they own and records assigned to them |
+| admin | the same, plus every record owned by an **executive** |
+| executive | every project and task in the database |
+
+Seeing is **read-only**: a record you can see but do not own opens in a "View" screen with no Save or Delete, and the database refuses any change. Only the owner (and, under the sharing rules, an assignee) can change a record. Records that other people hold only for themselves (an assignee's own tasks) are visible to an executive but not to an admin. The Activity feed is unchanged: it still shows only items you own or are assigned.
+
+Roles can be set **only in the database**, never from the apps. In the Supabase SQL Editor run, with the person's sign-in email:
+
+```sql
+update profiles set role = 'executive' where lower(email) = lower('someone@example.org');
+```
+
+Use `'admin'` or `'user'` the same way.
+
 ## The QUIT Priority system
 Every project and task has a four-character code, e.g. `B312`. Sorting codes ascending gives the order to work.
 **Q**uadrant · **U**rgency · **I**mportance · **T**ime (effort).
@@ -72,7 +92,7 @@ All code captions live in the `codes` table (CodeType / Code / Caption); the app
 
 ## Setup
 1. Create a Supabase project (supabase.com).
-2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`, then `0005_caption_changes.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
+2. Run the files in `supabase/migrations/` **in order** (`0001_init.sql`, `0002_grants.sql`, `0003_sharing.sql`, then `0004_assignee_tasks.sql`, then `0005_caption_changes.sql`, then `0006_roles.sql`) in the Supabase SQL editor (or `supabase db push` with the CLI). 0002 gives signed-in users permission to use the tables; without it the apps show "permission denied".
 3. Copy the project URL and the **anon** key into `web/.env` and `mobile/.env` (see each `.env.example`).
    Never commit the `service_role` key.
 4. Web: `cd web && npm install && npm run dev`

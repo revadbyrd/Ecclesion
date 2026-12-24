@@ -51,7 +51,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     <>
       <div className="toolbar">
         <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New project'}</button>
-        <ScopeSelect value={scope} onChange={setScope} />
+        <ScopeSelect value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer')} />
       </div>
       {adding && <form className="add card formcard" onSubmit={add}>
         <input placeholder="New project…" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
@@ -69,14 +69,14 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <td data-label="Code"><CodeBadge r={p} codes={codes} /></td>
               <td data-label="Project"><button className="link" onClick={() => openTasks(p.id)}>{p.name}</button></td>
               <td data-label="Status">
-                <select value={p.status} onChange={(e) => changeStatus(p.id, e.target.value)} aria-label={`Status of ${p.name}`}>
+                <select value={p.status} onChange={(e) => changeStatus(p.id, e.target.value)} aria-label={`Status of ${p.name}`} disabled={p.role === 'viewer'}>
                   {options(codes, 'PMS.ProjectStatus').map((o) => <option key={o.code} value={o.code}>{o.caption} ({o.code})</option>)}
                 </select>
               </td>
               <td data-label="Due"><Due r={p} /></td>
               <td data-label="Open tasks">{p.open_tasks} / {p.total_tasks}</td>
               <td data-label="Shared" className="shared">{sharedLabel(p)}</td>
-              <td className="rowact"><button className="ghost" onClick={() => setEditing(p)}>Edit</button></td>
+              <td className="rowact"><button className="ghost" onClick={() => setEditing(p)}>{p.role === 'viewer' ? 'View' : 'Edit'}</button></td>
             </tr>
           ))}
           {projects.length === 0 && <tr><td colSpan={7} className="note">No projects yet. Add one, then add its tasks.</td></tr>}

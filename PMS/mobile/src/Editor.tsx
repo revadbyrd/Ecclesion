@@ -3,7 +3,7 @@ import { Alert, Button, Modal, ScrollView, Text, TextInput, View } from 'react-n
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { options, type Codes } from './codes';
 import { st } from './Projects';
-import { dateError, isoToUs, usToIso } from './format';
+import { CodeBadge, dateError, dueText, isoToUs, usToIso } from './format';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
 import { AssignField, type Person } from './share';
 import { supabase } from './supabase';
@@ -21,6 +21,24 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
+  );
+}
+
+// Read-only view of a record you can see only because of your role (executive or admin).
+function ViewOnly({ title, onClose, r, rows }: { title: string; onClose: () => void; r: ProjectRow | TaskRow; rows: [string, string | null | undefined][] }) {
+  const due = dueText(r);
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <Text>You can see this because of your role. Only <Text style={{ fontWeight: '700' }}>{r.owner_name ?? 'its owner'}</Text> can change it.</Text>
+      <CodeBadge r={r} />
+      {rows.map(([k, v]) => (
+        <View key={k}><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>{k}</Text><Text>{v || '—'}</Text></View>
+      ))}
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Due</Text><Text>{due.main}{due.sub ? ` · ${due.sub}` : ''}</Text></View>
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Owner</Text><Text>{r.owner_name ?? '—'}</Text></View>
+      <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Assigned to</Text><Text>{r.assignee_name ?? 'nobody'}</Text></View>
+      <Button title="Close" color="#16306b" onPress={onClose} />
+    </Sheet>
   );
 }
 
@@ -85,6 +103,8 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     });
   }
 
+  if (p.role === 'viewer')
+    return <ViewOnly title="View project" onClose={onClose} r={p} rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
   return (
     <Sheet title="Edit project" onClose={onClose}>
       {!mine && (
@@ -165,6 +185,9 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
     });
   }
 
+  if (t.role === 'viewer')
+    return <ViewOnly title="View task" onClose={onClose} r={t}
+      rows={[['Task', t.title], ['Project', t.project_name], ['Status', t.status_caption], ['Estimated completion', t.est_completion_date], ['Notes', t.notes]]} />;
   return (
     <Sheet title="Edit task" onClose={onClose}>
       {!mine && (

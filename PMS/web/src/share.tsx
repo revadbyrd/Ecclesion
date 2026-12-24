@@ -4,25 +4,28 @@ import { supabase } from './supabase';
 import type { ActivityRow, Profile } from './types';
 
 // ---------- who an item is shared with ----------
-export type Scope = 'all' | 'mine' | 'to_me' | 'by_me';
-type Shareable = { role: 'owner' | 'assignee'; assignee_id: string | null; owner_name: string | null; assignee_name: string | null };
+export type Scope = 'all' | 'mine' | 'to_me' | 'by_me' | 'others';
+type Shareable = { role: 'owner' | 'assignee' | 'viewer'; assignee_id: string | null; owner_name: string | null; assignee_name: string | null };
 
 export const inScope = (r: Shareable, scope: Scope) =>
   scope === 'all' ||
   (scope === 'mine' && r.role === 'owner' && !r.assignee_id) ||
   (scope === 'to_me' && r.role === 'assignee') ||
-  (scope === 'by_me' && r.role === 'owner' && !!r.assignee_id);
+  (scope === 'by_me' && r.role === 'owner' && !!r.assignee_id) ||
+  (scope === 'others' && r.role === 'viewer');
 
 export const sharedLabel = (r: Shareable) =>
-  r.role === 'assignee' ? `from ${r.owner_name ?? 'someone'}` : r.assignee_id ? `to ${r.assignee_name ?? 'someone'}` : '';
+  r.role === 'viewer' ? `owned by ${r.owner_name ?? 'someone'} (view only)`
+  : r.role === 'assignee' ? `from ${r.owner_name ?? 'someone'}` : r.assignee_id ? `to ${r.assignee_name ?? 'someone'}` : '';
 
-export function ScopeSelect({ value, onChange }: { value: Scope; onChange: (s: Scope) => void }) {
+export function ScopeSelect({ value, onChange, others }: { value: Scope; onChange: (s: Scope) => void; others?: boolean }) {
   return (
     <label>Shared <select value={value} onChange={(e) => onChange(e.target.value as Scope)}>
       <option value="all">Everything</option>
       <option value="mine">Mine only</option>
       <option value="to_me">Assigned to me</option>
       <option value="by_me">Assigned by me</option>
+      {others && <option value="others">Others' (view only)</option>}
     </select></label>
   );
 }

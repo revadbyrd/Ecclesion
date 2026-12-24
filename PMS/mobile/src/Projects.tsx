@@ -59,7 +59,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             </View>
           )}
           {!!error && <Text style={st.err}>{error}</Text>}
-          <ScopeChoice value={scope} onChange={setScope} />
+          <ScopeChoice value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer')} />
         </View>
       }
       renderItem={({ item: p }) => (
@@ -73,8 +73,8 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
           </Text>
           {!!sharedLabel(p) && <Text style={st.meta}>{sharedLabel(p)}</Text>}
           <View style={s.row}>
-            <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>Edit</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setEditing(p)}><Text style={st.link}>{p.role === 'viewer' ? 'View' : 'Edit'}</Text></TouchableOpacity>
+            {p.role !== 'viewer' && <TouchableOpacity onPress={() => setOpen(open === p.id ? null : p.id)}><Text style={st.link}>Change status</Text></TouchableOpacity>}
           </View>
           {open === p.id && (
             <Choice label="Status" value={p.status} onChange={(v) => changeStatus(p.id, v)} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />

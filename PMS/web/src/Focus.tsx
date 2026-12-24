@@ -18,8 +18,8 @@ const SECTIONS: { urgency: number; title: string; hint: string }[] = [
 
 /** Everything open that is overdue, due today or very urgent, in one list. */
 export const focusItems = (projects: ProjectRow[], tasks: TaskRow[]): Item[] => [
-  ...tasks.filter((t) => !t.is_done && t.urgency <= 2).map((row): Item => ({ kind: 'task', row })),
-  ...projects.filter((p) => !p.is_done && p.urgency <= 2).map((row): Item => ({ kind: 'project', row })),
+  ...tasks.filter((t) => !t.is_done && t.urgency <= 2 && t.role !== 'viewer').map((row): Item => ({ kind: 'task', row })),
+  ...projects.filter((p) => !p.is_done && p.urgency <= 2 && p.role !== 'viewer').map((row): Item => ({ kind: 'project', row })),
 ];
 
 type Props = { codes: Codes; projects: ProjectRow[]; tasks: TaskRow[]; reload: () => Promise<void> };

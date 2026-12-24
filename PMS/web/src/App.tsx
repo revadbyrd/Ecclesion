@@ -8,7 +8,7 @@ import { Tasks } from './Tasks';
 import { ActivityTab, Notices, describe, useRealtime } from './share';
 import { downloadBackup } from './backup';
 import { ChangePassword } from './Password';
-import { byCode, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './types';
+import { byCode, ROLE_LABEL, type ActivityRow, type Profile, type ProjectRow, type TaskRow } from './types';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -75,7 +75,7 @@ function Board({ userId, email }: { userId: string; email: string }) {
       supabase.from('projects_ranked').select('*'),
       supabase.from('tasks_ranked').select('*'),
       supabase.from('activity').select('*').order('id', { ascending: false }).limit(50),
-      supabase.from('profiles').select('id,email,display_name'),
+      supabase.from('profiles').select('id,email,display_name,role'),
     ]);
     const failed = p.error ?? t.error ?? a.error ?? pr.error;
     if (failed) return setError(failed.message);
@@ -130,6 +130,10 @@ function Board({ userId, email }: { userId: string; email: string }) {
           <p><b>Badge colors:</b> red = overdue, gold = urgency 1 (do now), light gold = 2 (very urgent), blue outline = 3 (standard), tan = 4 (not urgent). The number is always shown.</p>
           <p><b>Backup:</b> <button type="button" className="ghost" onClick={async () => setBackupMsg((await downloadBackup(userId)) || 'Backup downloaded. Keep the file somewhere private.')}>Download a backup copy of my data</button>
             {backupMsg && <span className="note"> {backupMsg}</span>}</p>
+          <p><b>Your role:</b> {ROLE_LABEL[profiles[userId]?.role ?? 'user']}.{' '}
+            {profiles[userId]?.role === 'executive' && 'You can view every project and task. You can change only your own and ones assigned to you.'}
+            {profiles[userId]?.role === 'admin' && 'You can view your own records and every record an executive owns. You can change only your own and ones assigned to you.'}
+            {(profiles[userId]?.role ?? 'user') === 'user' && 'You see your own records and ones assigned to you.'}</p>
           <ChangePassword email={email} />
         </div>
       )}
