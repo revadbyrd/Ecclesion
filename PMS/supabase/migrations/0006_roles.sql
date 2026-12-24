@@ -7,11 +7,12 @@
 --     Records they can see but do not own are read-only: role = 'viewer' in the ranked views.
 --   * admin has read-write on everything they can see: their own records AND those owned by an
 --     executive (role = 'manager' on the executive's records), except DELETING records they do not own.
--- Creating: executive and user always own what they create. Only an admin may choose another owner
---   for a project or task they create. An existing record's owner never changes.
--- Deleting: you can delete what you own. An executive can also delete ANY project (its tasks go with
---   it) but only individual tasks they own. Admin and user: only what they own.
+-- Creating: executive and user always own what they create. An admin may create a record for
+--   themselves or for an executive, never for anyone else. An existing record's owner never changes.
+-- Deleting: everyone (executive, admin, user) can delete only what they own. Deleting a project always
+--   deletes its tasks, whoever owns them.
 -- Roles are changed by an executive through set_user_role() (the Roles screen), or in the SQL editor.
+-- Every role change is written to the activity log (item_kind = 'person').
 -- Roles are set only here in the database (SQL editor / Table Editor). People cannot change their own.
 -- Run after 0001-0005. Safe to run more than once.
 
@@ -93,10 +94,6 @@ drop policy if exists "projects update" on projects;
 create policy "projects update" on projects for update to authenticated
   using (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id))
   with check (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id));
--- Delete: the owner, or any executive (a project's tasks are removed with it).
-drop policy if exists "projects delete" on projects;
-create policy "projects delete" on projects for delete to authenticated
-  using (user_id = auth.uid() or pms_my_role() = 'executive');
 
 drop policy if exists "tasks update" on tasks;
 create policy "tasks update" on tasks for update to authenticated
@@ -110,10 +107,17 @@ create policy "tasks update" on tasks for update to authenticated
 drop policy if exists "tasks delete" on tasks;
 create policy "tasks delete" on tasks for delete to authenticated using (user_id = auth.uid());
 
--- Create: you own what you create. Only an admin may create a record for someone else.
+-- Create: you own what you create. An admin may also create a project for an executive (nobody else).
+create or replace function pms_is_executive(who uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = who and role = 'executive')
+$$;
+revoke all on function pms_is_executive(uuid) from public, anon;
+grant execute on function pms_is_executive(uuid) to authenticated;
+
 drop policy if exists "projects insert" on projects;
 create policy "projects insert" on projects for insert to authenticated
-  with check (user_id = auth.uid() or pms_my_role() = 'admin');
+  with check (user_id = auth.uid() or (pms_my_role() = 'admin' and pms_is_executive(user_id)));
 
 -- May `owner` hold a task of their own in project `pid`? (the project's owner, or its assignee who may
 -- give the task only to the project owner). Used when an admin creates a task for someone else.
@@ -132,14 +136,9 @@ grant execute on function pms_owner_can_hold_task(uuid, uuid, uuid) to authentic
 drop policy if exists "tasks insert" on tasks;
 create policy "tasks insert" on tasks for insert to authenticated with check (
   (user_id = auth.uid() and pms_can_file_task(project_id, assignee_id))
-  or (pms_my_role() = 'admin' and user_id <> auth.uid() and pms_owner_can_hold_task(user_id, project_id, assignee_id)));
+  or (pms_my_role() = 'admin' and user_id <> auth.uid() and pms_is_executive(user_id)
+      and pms_owner_can_hold_task(user_id, project_id, assignee_id)));
 
--- An executive deleting someone else's project needs the same "N tasks by others" count the owner gets.
-create or replace function pms_foreign_task_count(pid uuid) returns integer
-language sql stable security definer set search_path = public as $$
-  select count(*)::int from tasks t join projects p on p.id = t.project_id
-   where p.id = pid and (p.user_id = auth.uid() or pms_my_role() = 'executive') and t.user_id <> p.user_id
-$$;
 
 -- The column guard: an admin managing an executive's record is treated like its owner (may change any
 -- column except the owner); everyone else keeps the limits from 0003/0004.
@@ -176,12 +175,30 @@ end $$;
 -- changes and the admin's own edits show up for both).
 drop policy if exists "read activity of my items" on activity;
 create policy "read activity of my items" on activity for select to authenticated
-  using (owner_id = auth.uid() or assignee_id = auth.uid() or pms_manages(owner_id));
+  using (owner_id = auth.uid() or assignee_id = auth.uid()
+         or (item_kind <> 'person' and pms_manages(owner_id))
+         or (item_kind = 'person' and pms_my_role() = 'executive'));   -- executives see every role change
 
 -- Names: you can read the profile of anyone whose records you can see.
 drop policy if exists "read own or shared profiles" on profiles;
 create policy "read own or shared profiles" on profiles for select to authenticated
   using (id = auth.uid() or pms_shares_with(id) or pms_sees_owner(id));
+
+-- Role changes go in the activity log: shown to the person concerned and to every executive.
+alter table activity drop constraint if exists activity_item_kind_check;
+alter table activity add constraint activity_item_kind_check check (item_kind in ('project', 'task', 'person'));
+
+create or replace function pms_log_role() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.role is distinct from old.role then
+    insert into activity (item_kind, item_id, item_title, owner_id, assignee_id, actor_id, actor_name, action, changes)
+    values ('person', new.id, coalesce(new.display_name, new.email), new.id, null, auth.uid(), pms_actor_name(), 'role_changed',
+            jsonb_build_object('role', jsonb_build_array(old.role, new.role)));
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_log_role_trg on profiles;
+create trigger profiles_log_role_trg after update on profiles for each row execute function pms_log_role();
 
 -- ---------------------------------------------------------------------------
 -- Roles screen: an executive changes a person's role. There must always be at least one executive.
@@ -222,7 +239,7 @@ select p.*,
             when pms_manages(p.user_id) then 'manager'
             when p.assignee_id = auth.uid() then 'assignee'
             else 'viewer' end as role,
-       (p.user_id = auth.uid() or pms_my_role() = 'executive') as can_delete,
+       (p.user_id = auth.uid()) as can_delete,
        coalesce(op.display_name, op.email) as owner_name,
        coalesce(ap.display_name, ap.email) as assignee_name
 from projects p

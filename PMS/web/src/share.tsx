@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { caption, type Codes } from './codes';
 import { supabase } from './supabase';
-import type { ActivityRow, Profile } from './types';
+import { ROLE_LABEL, type ActivityRow, type Profile, type Role } from './types';
 
 // ---------- who an item is shared with ----------
 export type Scope = 'all' | 'mine' | 'to_me' | 'by_me' | 'others';
@@ -97,6 +97,12 @@ export const nameOf = (profiles: Record<string, Profile>, id: string | null, me:
 export function describe(a: ActivityRow, profiles: Record<string, Profile>, me: string, codes: Codes): string {
   // the name saved with the event still works after the person's project (and our view of them) is gone
   const who = a.actor_id === me ? 'You' : (a.actor_id && (profiles[a.actor_id]?.display_name || profiles[a.actor_id]?.email)) || a.actor_name || 'Someone';
+  if (a.action === 'role_changed') {
+    const [from, to] = (a.changes as Record<string, [string, string]>).role ?? ['?', '?'];
+    const label = (r: string) => ROLE_LABEL[r as Role] ?? r;
+    const person = a.item_id === me ? 'your' : `${a.item_title ?? 'someone'}’s`;
+    return `${a.actor_id || a.actor_name ? who : 'An administrator'} changed ${person} role from ${label(from)} to ${label(to)}`;
+  }
   const what = `${a.item_kind} “${a.item_title ?? ''}”`;
   if (a.action === 'created') return `${who} created ${what}`;
   if (a.action === 'deleted') {

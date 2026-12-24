@@ -26,7 +26,7 @@ export function Roles({ profiles, me, reload }: { profiles: Record<string, Profi
   return (
     <>
       <p className="lead">Who can see and do what. <b>User</b>: their own and assigned records. <b>Admin</b>: also everything an executive owns, and can change it
-        (but cannot delete what they do not own). <b>Executive</b>: sees everything and can delete any project.</p>
+        (but cannot delete what they do not own). <b>Executive</b>: sees everything. Everyone deletes only what they own.</p>
       {msg && <p className={`note${ok ? '' : ' err'}`} role="status">{msg}</p>}
       <table className="card list">
         <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>

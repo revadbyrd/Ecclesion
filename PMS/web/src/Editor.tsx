@@ -18,10 +18,9 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 // Read-only view of a record you can see only because of your role (executive or admin).
-function ViewOnly({ title, onClose, rows, codes, r, onDelete, busy }: {
+function ViewOnly({ title, onClose, rows, codes, r }: {
   title: string; onClose: () => void; codes: Codes;
   r: ProjectRow | TaskRow; rows: [string, string | null | undefined][];
-  onDelete?: () => void; busy?: boolean;
 }) {
   const due = dueText(r);
   return (
@@ -35,11 +34,7 @@ function ViewOnly({ title, onClose, rows, codes, r, onDelete, busy }: {
           <dt>Owner</dt><dd>{r.owner_name ?? '—'}</dd>
           <dt>Assigned to</dt><dd>{r.assignee_name ?? 'nobody'}</dd>
         </dl>
-        {onDelete && <div className="assignnote">As an executive you can delete this project. Its tasks are deleted with it.</div>}
-        <div className="actions">
-          {onDelete && <button type="button" className="danger" onClick={onDelete} disabled={busy}>Delete project</button>}
-          <span style={{ flex: 1 }} /><button type="button" onClick={onClose}>Close</button>
-        </div>
+        <div className="actions"><span style={{ flex: 1 }} /><button type="button" onClick={onClose}>Close</button></div>
       </div>
     </Modal>
   );
@@ -94,7 +89,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     const n = p.total_tasks;
     const { data: others } = await supabase.rpc('pms_foreign_task_count', { pid: p.id });
     const f = Number(others ?? 0);
-    const extra = f ? ` Also ${f} task${f === 1 ? '' : 's'} added by ${p.role === 'owner' ? (p.assignee_name ?? 'someone else') : 'other people'} will be deleted, and they will be told.` : '';
+    const extra = f ? ` Also ${f} task${f === 1 ? '' : 's'} added by ${p.assignee_name ?? 'someone else'} will be deleted, and they will be told.` : '';
     if (!window.confirm(`Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}?${extra} This cannot be undone.`)) return;
     setBusy(true);
     const { error } = await supabase.from('projects').delete().eq('id', p.id);
@@ -114,7 +109,6 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
 
   if (p.role === 'viewer')
     return <ViewOnly title="View project" onClose={onClose} codes={codes} r={p}
-      onDelete={p.can_delete ? remove : undefined} busy={busy}
       rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
   return (
     <Modal title="Edit project" onClose={onClose}>

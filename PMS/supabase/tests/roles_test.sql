@@ -155,12 +155,14 @@ do $$ declare failed boolean := false; begin
   begin insert into tasks (project_id, title, quadrant, importance, effort, user_id) values
     ('88888888-0000-0000-0000-000000000006', 'x', 'B', 2, 2, pg_temp.id('U')); exception when others then failed := true; end;
   assert failed, 'a task cannot be created for someone outside the project'; failed := false;
-  -- an admin can also create a project owned by an ordinary user (they just will not see it afterwards)
-  insert into projects (id, name, quadrant, importance, effort, user_id) values
-    ('88888888-0000-0000-0000-000000000007', 'Made for U', 'B', 2, 2, pg_temp.id('U'));
+  -- an admin may create only for themselves or an executive, never for an ordinary user or another admin
+  begin insert into projects (name, quadrant, importance, effort, user_id) values ('x', 'B', 2, 2, pg_temp.id('U')); exception when others then failed := true; end;
+  assert failed, 'an admin cannot create a project for an ordinary user'; failed := false;
+  begin insert into tasks (project_id, title, quadrant, importance, effort, user_id) values
+    ('88888888-0000-0000-0000-000000000006', 'x', 'B', 2, 2, pg_temp.id('V')); exception when others then failed := true; end;
+  assert failed, 'an admin cannot create a task for an ordinary user'; failed := false;
 end $$;
 select pg_temp.as_user('U');
-do $$ begin assert (select count(*) from projects where id = '88888888-0000-0000-0000-000000000007') = 1, 'U owns the project the admin made for them'; end $$;
 -- user and executive cannot create for anyone else
 do $$ declare failed boolean := false; begin
   begin insert into projects (name, quadrant, importance, effort, user_id) values ('x', 'B', 2, 2, pg_temp.id('V')); exception when others then failed := true; end;
@@ -174,23 +176,26 @@ do $$ declare failed boolean := false; begin
   assert failed, 'E cannot create a task for U';
 end $$;
 
--- executive deletes: any project (tasks go with it), tasks only if they own them
+-- deletes: everyone only what they own; deleting a project removes all its tasks
+select pg_temp.as_user('E');
 do $$ declare n int; begin
-  assert (select can_delete from projects_ranked where id = pg_temp.id('PU')) = true, 'E may delete a user project';
-  assert (select can_delete from tasks_ranked where id = pg_temp.id('TU')) = false, 'E may not delete a user task by itself';
-  assert pms_foreign_task_count(pg_temp.id('PE')) >= 0;
+  assert (select can_delete from projects_ranked where id = pg_temp.id('PU')) = false, 'E may not delete a user project';
+  assert (select can_delete from projects_ranked where id = pg_temp.id('PE')) = true;
   delete from projects where id = pg_temp.id('PU'); get diagnostics n = row_count;
-  assert n = 1, 'E can delete a user project';
-  assert (select count(*) from tasks where project_id = pg_temp.id('PU')) = 0, 'its tasks went with it';
+  assert n = 0, 'E cannot delete a project they do not own';
+  assert pms_foreign_task_count(pg_temp.id('PU')) = 0, 'no task count for a project you do not own';
+  -- E owns PE: it holds E's tasks and the admin's task; all go with the project
   delete from projects where id = pg_temp.id('PE'); get diagnostics n = row_count;
   assert n = 1, 'E can delete their own project';
+  assert (select count(*) from tasks where project_id = pg_temp.id('PE')) = 0, 'every task in it went too, whoever owned it';
 end $$;
 select pg_temp.as_user('U');
 do $$ declare n int; begin
-  delete from projects where id = '88888888-0000-0000-0000-000000000007'; get diagnostics n = row_count;
-  assert n = 1, 'U deletes their own project';
-  delete from projects where id = pg_temp.id('PE'); get diagnostics n = row_count;
-  assert n = 0, 'U cannot delete another project (already gone)';
+  delete from projects where id = pg_temp.id('PV'); get diagnostics n = row_count;
+  assert n = 0, 'U cannot delete V''s project';
+  delete from projects where id = pg_temp.id('PU'); get diagnostics n = row_count;
+  assert n = 1, 'U deletes their own project (and its tasks)';
+  assert (select count(*) from tasks where project_id = pg_temp.id('PU')) = 0;
 end $$;
 
 -- the Roles screen
@@ -209,7 +214,17 @@ do $$ declare failed boolean := false; begin
   perform set_user_role(pg_temp.id('X'), 'user');   -- E remains the only executive
   begin perform set_user_role(pg_temp.id('E'), 'admin'); exception when others then failed := true; end;
   assert failed, 'the last executive cannot be demoted';
+  -- the change is in the activity log
+  assert (select count(*) from activity where item_kind = 'person' and item_id = pg_temp.id('U') and action = 'role_changed') = 2, 'both changes are logged';
+  assert (select changes->'role' from activity where item_kind = 'person' and item_id = pg_temp.id('U') order by id limit 1) = '["user", "admin"]'::jsonb;
+  assert (select actor_id from activity where item_kind = 'person' and item_id = pg_temp.id('U') limit 1) = pg_temp.id('E'), 'actor is recorded';
 end $$;
+select pg_temp.as_user('U');
+do $$ begin assert (select count(*) from activity where item_kind = 'person') = 2, 'the person sees their own role changes'; end $$;
+select pg_temp.as_user('V');
+do $$ begin assert (select count(*) from activity where item_kind = 'person') = 0, 'others do not see them'; end $$;
+select pg_temp.as_user('M');
+do $$ begin assert (select count(*) from activity where item_kind = 'person' and item_id <> pg_temp.id('M')) = 0, 'an admin sees only their own role changes'; end $$;
 
 -- nobody can promote themselves
 select pg_temp.as_user('U');

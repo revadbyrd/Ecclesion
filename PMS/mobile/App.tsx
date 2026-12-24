@@ -127,7 +127,7 @@ function Main({ userId, email }: { userId: string; email: string }) {
       </View>
       {!!error && <Text style={[styles.note, { color: C.alarm }]}>{error}</Text>}
       {tab === 'focus' && <Focus codes={codes} projects={projects} tasks={tasks} reload={load} />}
-      {tab === 'projects' && <Projects codes={codes} projects={projects} myRole={profiles[userId]?.role ?? 'user'} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
+      {tab === 'projects' && <Projects codes={codes} projects={projects} myRole={profiles[userId]?.role ?? 'user'} people={Object.values(profiles)} reload={load} openTasks={(id) => { setProjectId(id); setTab('tasks'); }} />}
       {tab === 'tasks' && <Tasks codes={codes} projects={projects} tasks={tasks} myRole={profiles[userId]?.role ?? 'user'} myId={userId} projectId={projectId} setProjectId={setProjectId} reload={load} />}
       {tab === 'activity' && <ActivityList rows={activity} profiles={profiles} me={userId} codes={codes} />}
       {tab === 'account' && <Account email={email} role={profiles[userId]?.role ?? 'user'} people={Object.values(profiles)} me={userId} reload={load} />}

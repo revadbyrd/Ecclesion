@@ -47,11 +47,12 @@ Everyone starts as **user**. A person's role decides which records they can **se
 |---|---|---|---|
 | user | records they own and records assigned to them | what they own (and, as an assignee, what the sharing rules allow) | what they own |
 | admin | the same, plus every record owned by an **executive** | everything they can see, except who owns a record | only what they own |
-| executive | every project and task | only what they own (and what the sharing rules allow as an assignee) | **any project** (its tasks go with it); tasks only if they own them |
+| executive | every project and task | only what they own (and what the sharing rules allow as an assignee) | only what they own |
 
-* **Who owns a new record:** executives and users own everything they create. Only an **admin** can choose the owner of a project or task they create (a task's owner can be themselves, the project's owner, or its assignee). An existing record's owner never changes.
+* **Who owns a new record:** executives and users own everything they create. An **admin** may create a project or task for **themselves or for an executive**, never for anyone else (a task for an executive is possible only inside an executive's project). An existing record's owner never changes.
 * **Deleting a project always deletes its tasks**, whoever owns them; an assignee is told how many of their own tasks went.
 * A record you can see but may not change opens in a "View" screen with no Save, and the database refuses any change. A task an admin adds to an executive's project belongs to the admin unless the admin picks the executive as owner. Records that other people keep to themselves (an assignee's own tasks) are visible to an executive but not to an admin. The Activity feed shows items you own or are assigned, plus (for an admin) the executive-owned records they manage.
+* **Role changes are logged** in the Activity feed: the person concerned and every executive can see who changed whose role, from what to what.
 * **Roles screen (executives only):** the **Roles** tab on the website, and **Manage roles** on the phone's Account tab, change anyone's role. There must always be one executive. The first executive is set in the Supabase SQL Editor:
 
 ```sql

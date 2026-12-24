@@ -36,10 +36,8 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, myRole,
   const target = projectId === 'all' ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? '' : selected && !selected.is_done && selected.role !== 'viewer' ? projectId : '';
   const targetProject = projects.find((p) => p.id === target);
   // An admin may pick who owns the new task: themselves, the project's owner, or its assignee.
-  const ownerOptions = myRole === 'admin' && targetProject
-    ? [targetProject.user_id, targetProject.assignee_id].filter((id): id is string => !!id && id !== myId)
-    : [];
-  const ownerLabel = (id: string) => (id === targetProject?.user_id ? targetProject.owner_name : targetProject?.assignee_name) ?? 'someone';
+  const ownerOptions = myRole === 'admin' && targetProject?.role === 'manager' ? [targetProject.user_id] : []; // an executive's project: the task may be the executive's
+  const ownerLabel = (id: string) => (id === targetProject?.user_id ? targetProject.owner_name : null) ?? 'someone';
   const chosenOwner = ownerOptions.includes(ownerId) ? ownerId : '';
 
   async function add() {

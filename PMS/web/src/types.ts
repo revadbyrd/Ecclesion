@@ -50,14 +50,14 @@ export type Profile = { id: string; email: string; display_name: string | null; 
 
 export type ActivityRow = {
   id: number;
-  item_kind: 'project' | 'task';
+  item_kind: 'project' | 'task' | 'person';
   item_id: string;
   item_title: string | null;
   owner_id: string;
   assignee_id: string | null;
   actor_id: string | null;
   actor_name: string | null;
-  action: 'created' | 'changed' | 'deleted' | 'declined';
+  action: 'created' | 'changed' | 'deleted' | 'declined' | 'role_changed';
   changes: Record<string, [unknown, unknown]>;
   created_at: string;
 };
