@@ -5,8 +5,13 @@
 -- Writing:
 --   * user and executive can change what they OWN (and, as assignees, what the sharing rules allow).
 --     Records they can see but do not own are read-only: role = 'viewer' in the ranked views.
---   * admin has full read-write on everything they can see: their own records AND those owned by an
---     executive (role = 'manager' on the executive's records). An admin cannot change who owns a record.
+--   * admin has read-write on everything they can see: their own records AND those owned by an
+--     executive (role = 'manager' on the executive's records), except DELETING records they do not own.
+-- Creating: executive and user always own what they create. Only an admin may choose another owner
+--   for a project or task they create. An existing record's owner never changes.
+-- Deleting: you can delete what you own. An executive can also delete ANY project (its tasks go with
+--   it) but only individual tasks they own. Admin and user: only what they own.
+-- Roles are changed by an executive through set_user_role() (the Roles screen), or in the SQL editor.
 -- Roles are set only here in the database (SQL editor / Table Editor). People cannot change their own.
 -- Run after 0001-0005. Safe to run more than once.
 
@@ -24,8 +29,8 @@ grant update (display_name) on profiles to authenticated;
 
 create or replace function pms_lock_role() returns trigger language plpgsql as $$
 begin
-  if auth.uid() is not null and new.role is distinct from old.role then
-    raise exception 'Roles can only be changed in the database by an administrator of the project';
+  if auth.uid() is not null and current_user in ('authenticated', 'anon') and new.role is distinct from old.role then
+    raise exception 'Roles can only be changed through the Roles screen (executives) or in the database';
   end if;
   return new;
 end $$;
@@ -88,9 +93,10 @@ drop policy if exists "projects update" on projects;
 create policy "projects update" on projects for update to authenticated
   using (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id))
   with check (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id));
+-- Delete: the owner, or any executive (a project's tasks are removed with it).
 drop policy if exists "projects delete" on projects;
 create policy "projects delete" on projects for delete to authenticated
-  using (user_id = auth.uid() or pms_manages(user_id));
+  using (user_id = auth.uid() or pms_my_role() = 'executive');
 
 drop policy if exists "tasks update" on tasks;
 create policy "tasks update" on tasks for update to authenticated
@@ -100,9 +106,40 @@ create policy "tasks update" on tasks for update to authenticated
   with check (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id)
          or exists (select 1 from projects p where p.id = tasks.project_id
                        and p.assignee_id = auth.uid() and p.user_id = tasks.user_id));
+-- Tasks: only their owner can delete one (an executive deleting a PROJECT removes its tasks too).
 drop policy if exists "tasks delete" on tasks;
-create policy "tasks delete" on tasks for delete to authenticated
-  using (user_id = auth.uid() or pms_manages(user_id));
+create policy "tasks delete" on tasks for delete to authenticated using (user_id = auth.uid());
+
+-- Create: you own what you create. Only an admin may create a record for someone else.
+drop policy if exists "projects insert" on projects;
+create policy "projects insert" on projects for insert to authenticated
+  with check (user_id = auth.uid() or pms_my_role() = 'admin');
+
+-- May `owner` hold a task of their own in project `pid`? (the project's owner, or its assignee who may
+-- give the task only to the project owner). Used when an admin creates a task for someone else.
+create or replace function pms_owner_can_hold_task(owner uuid, pid uuid, task_assignee uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from projects p
+     where p.id = pid
+       and (p.user_id = auth.uid() or pms_manages(p.user_id))          -- a project the admin can work in
+       and (p.user_id = owner
+            or (p.assignee_id = owner and (task_assignee is null or task_assignee = p.user_id))))
+$$;
+revoke all on function pms_owner_can_hold_task(uuid, uuid, uuid) from public, anon;
+grant execute on function pms_owner_can_hold_task(uuid, uuid, uuid) to authenticated;
+
+drop policy if exists "tasks insert" on tasks;
+create policy "tasks insert" on tasks for insert to authenticated with check (
+  (user_id = auth.uid() and pms_can_file_task(project_id, assignee_id))
+  or (pms_my_role() = 'admin' and user_id <> auth.uid() and pms_owner_can_hold_task(user_id, project_id, assignee_id)));
+
+-- An executive deleting someone else's project needs the same "N tasks by others" count the owner gets.
+create or replace function pms_foreign_task_count(pid uuid) returns integer
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from tasks t join projects p on p.id = t.project_id
+   where p.id = pid and (p.user_id = auth.uid() or pms_my_role() = 'executive') and t.user_id <> p.user_id
+$$;
 
 -- The column guard: an admin managing an executive's record is treated like its owner (may change any
 -- column except the owner); everyone else keeps the limits from 0003/0004.
@@ -147,9 +184,31 @@ create policy "read own or shared profiles" on profiles for select to authentica
   using (id = auth.uid() or pms_shares_with(id) or pms_sees_owner(id));
 
 -- ---------------------------------------------------------------------------
+-- Roles screen: an executive changes a person's role. There must always be at least one executive.
+-- ---------------------------------------------------------------------------
+create or replace function set_user_role(p_user uuid, p_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if pms_my_role() <> 'executive' then raise exception 'Only an executive can change roles'; end if;
+  if p_role not in ('executive', 'admin', 'user') then raise exception 'Unknown role %', p_role; end if;
+  if p_role <> 'executive'
+     and (select role from profiles where id = p_user) = 'executive'
+     and (select count(*) from profiles where role = 'executive') <= 1 then
+    raise exception 'There must be at least one executive';
+  end if;
+  update profiles set role = p_role where id = p_user;
+  if not found then raise exception 'No such person'; end if;
+end $$;
+revoke all on function set_user_role(uuid, text) from public, anon;
+grant execute on function set_user_role(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Views: a record you can see but neither own nor are assigned is a 'viewer' record.
 -- ---------------------------------------------------------------------------
-create or replace view projects_ranked with (security_invoker = true) as
+drop view if exists tasks_ranked;
+drop view if exists projects_ranked;
+
+create view projects_ranked with (security_invoker = true) as
 select p.*,
        u.urgency,
        p.quadrant || u.urgency::text || p.importance::text || p.effort::text as code,
@@ -163,6 +222,7 @@ select p.*,
             when pms_manages(p.user_id) then 'manager'
             when p.assignee_id = auth.uid() then 'assignee'
             else 'viewer' end as role,
+       (p.user_id = auth.uid() or pms_my_role() = 'executive') as can_delete,
        coalesce(op.display_name, op.email) as owner_name,
        coalesce(ap.display_name, ap.email) as assignee_name
 from projects p
@@ -176,7 +236,7 @@ where p.closed_on is null
    or quit_business_days(p.closed_on, quit_today(), p.user_id) < 7
    or exists (select 1 from tasks t where t.project_id = p.id);
 
-create or replace view tasks_ranked with (security_invoker = true) as
+create view tasks_ranked with (security_invoker = true) as
 select t.*,
        u.urgency,
        t.quadrant || u.urgency::text || t.importance::text || t.effort::text as code,
@@ -193,6 +253,7 @@ select t.*,
               or exists (select 1 from projects p2 where p2.id = t.project_id
                             and p2.assignee_id = auth.uid() and p2.user_id = t.user_id) then 'assignee'
             else 'viewer' end as role,
+       (t.user_id = auth.uid()) as can_delete,
        coalesce(op.display_name, op.email) as owner_name,
        coalesce(ap.display_name, ap.email) as assignee_name
 from tasks t
@@ -206,8 +267,12 @@ left join profiles ap on ap.id = t.assignee_id
 where t.closed_on is null
    or quit_business_days(t.closed_on, quit_today(), t.user_id) < 7;
 
+grant select on projects_ranked, tasks_ranked to authenticated;
+revoke all on projects_ranked, tasks_ranked from anon;
+
 -- ---------------------------------------------------------------------------
--- To give someone a role, run this in the Supabase SQL Editor (put their sign-in email in the quotes):
+-- The first executive must be set here, in the Supabase SQL Editor (put their sign-in email in the quotes);
+-- after that executives manage roles from the Roles screen:
 --   update profiles set role = 'executive' where lower(email) = lower('someone@example.org');
 -- Roles: 'executive', 'admin', 'user'. Everyone starts as 'user'.
 -- ---------------------------------------------------------------------------

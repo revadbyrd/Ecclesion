@@ -31,6 +31,34 @@ export function ScopeSelect({ value, onChange, others }: { value: Scope; onChang
   );
 }
 
+// ---------- an admin choosing who owns a new project ----------
+export function OwnerField({ value, onChange }: { value: Person | null; onChange: (p: Person | null) => void }) {
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState('');
+  async function find() {
+    if (!email.trim()) return;
+    const { data, error } = await supabase.rpc('find_user_by_email', { p_email: email });
+    if (error) return setMsg(error.message);
+    const row = (data as Profile[] | null)?.[0];
+    if (!row) return setMsg('No one with that email has signed in to Ecclesion Priorities yet.');
+    onChange({ id: row.id, label: row.display_name || row.email });
+    setEmail(''); setMsg('');
+  }
+  return (
+    <div className="assign">
+      <div>Owner: <b>{value ? value.label : 'me'}</b>{' '}
+        {value && <button type="button" className="ghost" onClick={() => onChange(null)}>Make it mine</button>}</div>
+      <div className="assignrow">
+        <input type="email" placeholder="Owner's sign-in email" value={email}
+          onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); find(); } }} />
+        <button type="button" className="ghost" onClick={find}>Find</button>
+      </div>
+      {value && <p className="note">You will see this project only if its owner is an executive, or you.</p>}
+      {msg && <p className="note">{msg}</p>}
+    </div>
+  );
+}
+
 // ---------- choosing an assignee ----------
 export type Person = { id: string; label: string };
 

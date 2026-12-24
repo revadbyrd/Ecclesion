@@ -8,14 +8,15 @@ import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
 import { supabase } from './supabase';
 import { CodeBadge, dateError, dueText, fmtDate, usToIso } from './format';
 import { C } from './theme';
-import type { ProjectRow, TaskRow } from './types';
+import type { ProjectRow, Role, TaskRow } from './types';
 
 type Props = {
   codes: Codes; projects: ProjectRow[]; tasks: TaskRow[];
-  projectId: string; setProjectId: (id: string) => void; reload: () => Promise<void>;
+  projectId: string; setProjectId: (id: string) => void; myRole: Role; myId: string; reload: () => Promise<void>;
 };
 
-export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload }: Props) {
+export function Tasks({ codes, projects, tasks, projectId, setProjectId, myRole, myId, reload }: Props) {
+  const [ownerId, setOwnerId] = useState(''); // admins may choose who owns a new task ('' = me)
   const [title, setTitle] = useState('');
   const [quit, setQuit] = useState<Quit>(defaultQuit);
   const [est, setEst] = useState('');
@@ -34,6 +35,12 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
   const openProjects = projects.filter((p) => !p.is_done && p.role !== 'viewer');
   const target = projectId === 'all' ? (openProjects.find((p) => p.role === 'owner') ?? openProjects[0])?.id ?? '' : selected && !selected.is_done && selected.role !== 'viewer' ? projectId : '';
   const targetProject = projects.find((p) => p.id === target);
+  // An admin may pick who owns the new task: themselves, the project's owner, or its assignee.
+  const ownerOptions = myRole === 'admin' && targetProject
+    ? [targetProject.user_id, targetProject.assignee_id].filter((id): id is string => !!id && id !== myId)
+    : [];
+  const ownerLabel = (id: string) => (id === targetProject?.user_id ? targetProject.owner_name : targetProject?.assignee_name) ?? 'someone';
+  const chosenOwner = ownerOptions.includes(ownerId) ? ownerId : '';
 
   async function add() {
     if (!title.trim()) return;
@@ -41,7 +48,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
     const problem = quitError(quit) || dateError(est);
     if (problem) return setError(problem);
     const { error } = await supabase.from('tasks').insert({
-      project_id: target, title: title.trim(), ...quitColumns(quit), est_completion_date: est.trim() ? usToIso(est) : null, status,
+      project_id: target, title: title.trim(), ...quitColumns(quit), est_completion_date: est.trim() ? usToIso(est) : null, status, ...(chosenOwner ? { user_id: chosenOwner } : {}),
     });
     if (error) return setError(error.message);
     setError(''); setTitle(''); setQuit(defaultQuit); setEst(''); setAdding(false);
@@ -79,6 +86,10 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
           {targetProject && (
             <Text>New tasks go into {targetProject.name}.{targetProject.role === 'assignee' ? ` This project is assigned to you by ${targetProject.owner_name ?? 'someone'}; tasks you add here are private to you.` : ''}</Text>
+          )}
+          {ownerOptions.length > 0 && (
+            <Choice label="Owner" value={chosenOwner} onChange={setOwnerId}
+              items={[{ v: '', t: 'Me' }, ...ownerOptions.map((id) => ({ v: id, t: ownerLabel(id) }))]} />
           )}
           <Button title="Add task" color={C.wine} onPress={add} disabled={!target} />
           </View>

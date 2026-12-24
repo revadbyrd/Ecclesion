@@ -25,7 +25,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 // Read-only view of a record you can see only because of your role (executive or admin).
-function ViewOnly({ title, onClose, r, rows }: { title: string; onClose: () => void; r: ProjectRow | TaskRow; rows: [string, string | null | undefined][] }) {
+function ViewOnly({ title, onClose, r, rows, onDelete, busy }: { title: string; onClose: () => void; r: ProjectRow | TaskRow; rows: [string, string | null | undefined][]; onDelete?: () => void; busy?: boolean }) {
   const due = dueText(r);
   return (
     <Sheet title={title} onClose={onClose}>
@@ -37,6 +37,8 @@ function ViewOnly({ title, onClose, r, rows }: { title: string; onClose: () => v
       <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Due</Text><Text>{due.main}{due.sub ? ` · ${due.sub}` : ''}</Text></View>
       <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Owner</Text><Text>{r.owner_name ?? '—'}</Text></View>
       <View><Text style={{ fontWeight: '700', color: '#4a0f1e' }}>Assigned to</Text><Text>{r.assignee_name ?? 'nobody'}</Text></View>
+      {onDelete && <Text>As an executive you can delete this project. Its tasks are deleted with it.</Text>}
+      {onDelete && <Button title="Delete project" color="#b00020" onPress={onDelete} disabled={busy} />}
       <Button title="Close" color="#16306b" onPress={onClose} />
     </Sheet>
   );
@@ -87,7 +89,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     const n = p.total_tasks;
     const { data: others } = await supabase.rpc('pms_foreign_task_count', { pid: p.id });
     const f = Number(others ?? 0);
-    const extra = f ? ` Also ${f} task${f === 1 ? '' : 's'} added by ${p.assignee_name ?? 'someone else'} will be deleted, and they will be told.` : '';
+    const extra = f ? ` Also ${f} task${f === 1 ? '' : 's'} added by ${p.role === 'owner' ? (p.assignee_name ?? 'someone else') : 'other people'} will be deleted, and they will be told.` : '';
     confirm('Delete', `Delete project "${p.name}"${n ? ` and its ${n} task${n === 1 ? '' : 's'}` : ''}?${extra} This cannot be undone.`, 'Delete', true, async () => {
       setBusy(true);
       const { error } = await supabase.from('projects').delete().eq('id', p.id);
@@ -108,7 +110,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
   }
 
   if (p.role === 'viewer')
-    return <ViewOnly title="View project" onClose={onClose} r={p} rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
+    return <ViewOnly title="View project" onClose={onClose} r={p} onDelete={p.can_delete ? remove : undefined} busy={busy} rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
   return (
     <Sheet title="Edit project" onClose={onClose}>
       {p.role === 'manager' && <ManagerNote owner={p.owner_name} />}
@@ -128,7 +130,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
       <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
-      {mine && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
+      {p.can_delete && <View style={{ marginTop: 12 }}><Button title="Delete project" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }
@@ -234,7 +236,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
       {!!error && <Text style={st.err}>{error}</Text>}
       <Button color="#4a0f1e" title="Save" onPress={save} disabled={busy} />
       <Button color="#4a0f1e" title="Cancel" onPress={onClose} />
-      {mine && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
+      {t.can_delete && <View style={{ marginTop: 12 }}><Button title="Delete task" color="#b00020" onPress={remove} disabled={busy} /></View>}
     </Sheet>
   );
 }

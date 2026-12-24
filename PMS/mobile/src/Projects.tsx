@@ -3,15 +3,16 @@ import { Button, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View }
 import { options, type Codes } from './codes';
 import { ProjectEditor } from './Editor';
 import { Choice, QuitForm, defaultQuit, quitColumns, quitError, s, type Quit } from './QuitForm';
-import { ScopeChoice, inScope, sharedLabel, type Scope } from './share';
+import { OwnerField, ScopeChoice, inScope, sharedLabel, type Person, type Scope } from './share';
 import { supabase } from './supabase';
 import { CodeBadge, dueText } from './format';
 import { C } from './theme';
-import type { ProjectRow } from './types';
+import type { ProjectRow, Role } from './types';
 
-type Props = { codes: Codes; projects: ProjectRow[]; reload: () => Promise<void>; openTasks: (projectId: string) => void };
+type Props = { codes: Codes; projects: ProjectRow[]; myRole: Role; reload: () => Promise<void>; openTasks: (projectId: string) => void };
 
-export function Projects({ codes, projects, reload, openTasks }: Props) {
+export function Projects({ codes, projects, myRole, reload, openTasks }: Props) {
+  const [owner, setOwner] = useState<Person | null>(null); // admins may choose the owner of a new project
   const [name, setName] = useState('');
   const [quit, setQuit] = useState<Quit>(defaultQuit);
   const [status, setStatus] = useState('INP');
@@ -28,10 +29,10 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     const problem = quitError(quit);
     if (problem) return setError(problem);
     const { error } = await supabase.from('projects').insert({
-      name: name.trim(), ...quitColumns(quit), status,
+      name: name.trim(), ...quitColumns(quit), status, ...(myRole === 'admin' && owner ? { user_id: owner.id } : {}),
     });
     if (error) return setError(error.message);
-    setError(''); setName(''); setQuit(defaultQuit); setAdding(false);
+    setError(''); setName(''); setOwner(null); setQuit(defaultQuit); setAdding(false);
     await reload();
   }
 
@@ -55,6 +56,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
               <TextInput style={s.input} placeholder="New project…" value={name} onChangeText={setName} autoFocus />
               <QuitForm codes={codes} value={quit} onChange={setQuit} />
               <Choice label="Status" value={status} onChange={setStatus} items={statuses.map((o) => ({ v: o.code, t: `${o.caption} (${o.code})` }))} />
+              {myRole === 'admin' && <OwnerField value={owner} onChange={setOwner} />}
               <Button title="Add project" color={C.wine} onPress={add} />
             </View>
           )}

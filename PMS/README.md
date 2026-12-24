@@ -43,21 +43,21 @@ Two separate but connected levels, each with its own QUIT code, due date and sta
 
 Everyone starts as **user**. A person's role decides which records they can **see**:
 
-| Role | Sees | Can change |
-|---|---|---|
-| user | records they own and records assigned to them | what they own (and, as an assignee, what the sharing rules allow) |
-| admin | the same, plus every record owned by an **executive** | everything they can see (their own and executive-owned records), except who owns a record |
-| executive | every project and task in the database | only what they own (and what the sharing rules allow as an assignee) |
+| Role | Sees | Can change | Can delete |
+|---|---|---|---|
+| user | records they own and records assigned to them | what they own (and, as an assignee, what the sharing rules allow) | what they own |
+| admin | the same, plus every record owned by an **executive** | everything they can see, except who owns a record | only what they own |
+| executive | every project and task | only what they own (and what the sharing rules allow as an assignee) | **any project** (its tasks go with it); tasks only if they own them |
 
-A record you can see but may not change opens in a "View" screen with no Save or Delete, and the database refuses any change. A task an admin adds to an executive's project belongs to the admin. Records that other people keep to themselves (an assignee's own tasks) are visible to an executive but not to an admin. The Activity feed shows items you own or are assigned, and (for an admin) the executive-owned records they manage.
-
-Roles can be set **only in the database**, never from the apps. In the Supabase SQL Editor run, with the person's sign-in email:
+* **Who owns a new record:** executives and users own everything they create. Only an **admin** can choose the owner of a project or task they create (a task's owner can be themselves, the project's owner, or its assignee). An existing record's owner never changes.
+* **Deleting a project always deletes its tasks**, whoever owns them; an assignee is told how many of their own tasks went.
+* A record you can see but may not change opens in a "View" screen with no Save, and the database refuses any change. A task an admin adds to an executive's project belongs to the admin unless the admin picks the executive as owner. Records that other people keep to themselves (an assignee's own tasks) are visible to an executive but not to an admin. The Activity feed shows items you own or are assigned, plus (for an admin) the executive-owned records they manage.
+* **Roles screen (executives only):** the **Roles** tab on the website, and **Manage roles** on the phone's Account tab, change anyone's role. There must always be one executive. The first executive is set in the Supabase SQL Editor:
 
 ```sql
 update profiles set role = 'executive' where lower(email) = lower('someone@example.org');
 ```
 
-Use `'admin'` or `'user'` the same way.
 
 ## The QUIT Priority system
 Every project and task has a four-character code, e.g. `B312`. Sorting codes ascending gives the order to work.

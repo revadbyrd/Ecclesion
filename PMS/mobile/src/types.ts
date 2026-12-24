@@ -6,7 +6,7 @@ type Ranked = {
   id: string; quadrant: Quadrant; importance: number; effort: number; urgency: number; code: string;
   due_date: string | null; pinned: boolean; notes: string | null; manual_urgency: number; status: string; status_caption: string | null;
   closed_on: string | null; is_done: boolean; business_days_left: number | null;
-  user_id: string; assignee_id: string | null; role: 'owner' | 'assignee' | 'manager' | 'viewer'; owner_name: string | null; assignee_name: string | null;
+  user_id: string; assignee_id: string | null; can_delete: boolean; role: 'owner' | 'assignee' | 'manager' | 'viewer'; owner_name: string | null; assignee_name: string | null;
 };
 export type ProjectRow = Ranked & { name: string; open_tasks: number; total_tasks: number };
 export type TaskRow = Ranked & {

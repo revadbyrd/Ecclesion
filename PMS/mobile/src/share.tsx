@@ -31,6 +31,32 @@ export function ScopeChoice({ value, onChange, others }: { value: Scope; onChang
   );
 }
 
+// ---------- an admin choosing who owns a new project ----------
+export function OwnerField({ value, onChange }: { value: Person | null; onChange: (p: Person | null) => void }) {
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState('');
+  async function find() {
+    if (!email.trim()) return;
+    const { data, error } = await supabase.rpc('find_user_by_email', { p_email: email });
+    if (error) return setMsg(error.message);
+    const row = (data as Profile[] | null)?.[0];
+    if (!row) return setMsg('No one with that email has signed in to Ecclesion Priorities yet.');
+    onChange({ id: row.id, label: row.display_name || row.email });
+    setEmail(''); setMsg('');
+  }
+  return (
+    <View style={{ gap: 6 }}>
+      <Text>Owner: <Text style={{ fontWeight: '700' }}>{value ? value.label : 'me'}</Text></Text>
+      {value && <Button color="#4a0f1e" title="Make it mine" onPress={() => onChange(null)} />}
+      <TextInput style={s.input} placeholder="Owner's sign-in email" value={email} onChangeText={setEmail}
+        autoCapitalize="none" keyboardType="email-address" onSubmitEditing={find} />
+      <Button color="#4a0f1e" title="Find" onPress={find} />
+      {value && <Text style={{ color: '#6c5a60' }}>You will see this project only if its owner is an executive, or you.</Text>}
+      {!!msg && <Text style={{ color: '#6c5a60' }}>{msg}</Text>}
+    </View>
+  );
+}
+
 // ---------- choosing an assignee ----------
 export type Person = { id: string; label: string };
 

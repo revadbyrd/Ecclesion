@@ -19,6 +19,7 @@ type Ranked = {
   is_done: boolean;
   user_id: string;
   assignee_id: string | null;
+  can_delete: boolean;
   role: 'owner' | 'assignee' | 'manager' | 'viewer'; // manager = an admin's edit rights on an executive's record; viewer = see only
   owner_name: string | null;
   assignee_name: string | null;
