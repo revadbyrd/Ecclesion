@@ -56,8 +56,8 @@ do $$ begin
   assert (select count(*) from projects where id in (pg_temp.id('PU'), pg_temp.id('PV'))) = 0, 'M cannot see user projects';
   assert (select count(*) from tasks) = 1 and (select count(*) from tasks where id = pg_temp.id('TE')) = 1, 'M sees the executive task only';
   assert (select role from projects_ranked where id = pg_temp.id('PM')) = 'owner';
-  assert (select role from projects_ranked where id = pg_temp.id('PE')) = 'viewer', 'executive project is view-only for M';
-  assert (select role from tasks_ranked where id = pg_temp.id('TE')) = 'viewer';
+  assert (select role from projects_ranked where id = pg_temp.id('PE')) = 'manager', 'M manages the executive project';
+  assert (select role from tasks_ranked where id = pg_temp.id('TE')) = 'manager';
   assert (select project_name from tasks_ranked where id = pg_temp.id('TE')) = 'Exec project';
   assert (select owner_name from projects_ranked where id = pg_temp.id('PE')) = 'e6@x.org', 'M can read the executive name';
   assert (select count(*) from profiles where id = pg_temp.id('U')) = 0, 'M cannot read an ordinary user profile';
@@ -89,12 +89,53 @@ do $$ declare n int; failed boolean := false; begin
   begin insert into tasks (project_id, title, quadrant, importance, effort) values (pg_temp.id('PU'), 'sneak', 'B', 2, 2); exception when others then failed := true; end;
   assert failed, 'E cannot add a task to someone else''s project';
 end $$;
+-- an executive cannot change an admin's record, only view it
+do $$ declare n int; begin
+  update projects set name = 'hacked' where id = pg_temp.id('PM'); get diagnostics n = row_count;
+  assert n = 0, 'E cannot edit an admin project';
+  assert (select role from projects_ranked where id = pg_temp.id('PM')) = 'viewer', 'admin project is view-only for E';
+end $$;
+
+-- admin: full read-write on what they can see
+select pg_temp.as_user('M');
+do $$ declare n int; failed boolean := false; begin
+  update projects set name = 'Exec project (edited by admin)', importance = 3, due_date = '2099-02-02', notes = 'n' where id = pg_temp.id('PE'); get diagnostics n = row_count;
+  assert n = 1, 'M can edit every column of an executive project';
+  update tasks set title = 'renamed by admin', status = '1IP', due_date = '2099-03-03' where id = pg_temp.id('TE'); get diagnostics n = row_count;
+  assert n = 1, 'M can edit an executive task';
+  update projects set assignee_id = pg_temp.id('U') where id = pg_temp.id('PE'); get diagnostics n = row_count;
+  assert n = 1, 'M can assign the executive project';
+  update projects set assignee_id = null where id = pg_temp.id('PE');
+  -- but never the owner
+  begin update projects set user_id = pg_temp.id('M') where id = pg_temp.id('PE'); exception when others then failed := true; end;
+  assert failed, 'M cannot change the owner'; failed := false;
+  -- files a task of their own in the executive's project
+  insert into tasks (id, project_id, title, quadrant, importance, effort) values ('77777777-0000-0000-0000-000000000006', pg_temp.id('PE'), 'admin task in exec project', 'B', 2, 2);
+  assert (select user_id from tasks where id = '77777777-0000-0000-0000-000000000006') = pg_temp.id('M'), 'the new task belongs to the admin';
+  -- cannot file in an ordinary user's project (it is not visible to them)
+  begin insert into tasks (project_id, title, quadrant, importance, effort) values (pg_temp.id('PU'), 'no', 'B', 2, 2); exception when others then failed := true; end;
+  assert failed, 'M cannot file in a user project'; failed := false;
+  update projects set name = 'hacked' where id = pg_temp.id('PU'); get diagnostics n = row_count;
+  assert n = 0, 'M still cannot touch an ordinary user''s project';
+  delete from projects where id = pg_temp.id('PV'); get diagnostics n = row_count;
+  assert n = 0, 'M cannot delete a user project';
+  assert (select count(*) from activity where item_id = pg_temp.id('PE') and actor_id = pg_temp.id('M')) >= 1, 'the change is logged with the admin as actor';
+end $$;
+-- the executive (owner) sees the admin's edit and the admin's task, read-only
+select pg_temp.as_user('E');
+do $$ declare n int; begin
+  assert (select name from projects where id = pg_temp.id('PE')) = 'Exec project (edited by admin)', 'E sees the admin edit';
+  assert (select role from tasks_ranked where id = '77777777-0000-0000-0000-000000000006') = 'viewer', 'the admin task is view-only for E';
+  update tasks set title = 'x' where id = '77777777-0000-0000-0000-000000000006'; get diagnostics n = row_count;
+  assert n = 0, 'E cannot edit the admin task';
+end $$;
+-- the admin may delete the executive's records
 select pg_temp.as_user('M');
 do $$ declare n int; begin
-  update projects set name = 'hacked' where id = pg_temp.id('PE'); get diagnostics n = row_count;
-  assert n = 0, 'M cannot edit an executive project';
   delete from tasks where id = pg_temp.id('TE'); get diagnostics n = row_count;
-  assert n = 0, 'M cannot delete an executive task';
+  assert n = 1, 'M can delete an executive task';
+  delete from projects where id = pg_temp.id('PE'); get diagnostics n = row_count;
+  assert n = 1, 'M can delete an executive project';
 end $$;
 
 -- nobody can promote themselves

@@ -59,7 +59,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
             </View>
           )}
           {!!error && <Text style={st.err}>{error}</Text>}
-          <ScopeChoice value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer')} />
+          <ScopeChoice value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer' || p.role === 'manager')} />
         </View>
       }
       renderItem={({ item: p }) => (

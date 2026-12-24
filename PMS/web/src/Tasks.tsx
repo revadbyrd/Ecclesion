@@ -70,7 +70,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
           {projects.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</select></label>
         <label>Show <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           {options(codes, 'PMS.TaskFilter').map((o) => <option key={o.code} value={o.code}>{o.caption}</option>)}</select></label>
-        <ScopeSelect value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer')} />
+        <ScopeSelect value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer' || t.role === 'manager')} />
         <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New task'}</button>
       </div>
       {adding && <form className="add card formcard" onSubmit={add}>

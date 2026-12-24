@@ -131,8 +131,8 @@ function Board({ userId, email }: { userId: string; email: string }) {
           <p><b>Backup:</b> <button type="button" className="ghost" onClick={async () => setBackupMsg((await downloadBackup(userId)) || 'Backup downloaded. Keep the file somewhere private.')}>Download a backup copy of my data</button>
             {backupMsg && <span className="note"> {backupMsg}</span>}</p>
           <p><b>Your role:</b> {ROLE_LABEL[profiles[userId]?.role ?? 'user']}.{' '}
-            {profiles[userId]?.role === 'executive' && 'You can view every project and task. You can change only your own and ones assigned to you.'}
-            {profiles[userId]?.role === 'admin' && 'You can view your own records and every record an executive owns. You can change only your own and ones assigned to you.'}
+            {profiles[userId]?.role === 'executive' && 'You can view every project and task. You can change only your own and ones assigned to you; everyone else\'s opens view-only.'}
+            {profiles[userId]?.role === 'admin' && 'You can view and change your own records and every record an executive owns. Other people\'s records are not visible to you.'}
             {(profiles[userId]?.role ?? 'user') === 'user' && 'You see your own records and ones assigned to you.'}</p>
           <ChangePassword email={email} />
         </div>

@@ -2,8 +2,11 @@
 --   * user       sees records they own and records assigned to them (as before).
 --   * admin      sees all of that PLUS every record owned by an executive.
 --   * executive  sees every project and task in the database.
--- Seeing is read-only: only the owner (or, within the sharing rules, the assignee) can change a record.
--- Records you can see but do not own are marked role = 'viewer' in the ranked views.
+-- Writing:
+--   * user and executive can change what they OWN (and, as assignees, what the sharing rules allow).
+--     Records they can see but do not own are read-only: role = 'viewer' in the ranked views.
+--   * admin has full read-write on everything they can see: their own records AND those owned by an
+--     executive (role = 'manager' on the executive's records). An admin cannot change who owns a record.
 -- Roles are set only here in the database (SQL editor / Table Editor). People cannot change their own.
 -- Run after 0001-0005. Safe to run more than once.
 
@@ -46,8 +49,25 @@ language sql stable security definer set search_path = public as $$
            else false end
 $$;
 
-revoke all on function pms_my_role(), pms_sees_owner(uuid) from public, anon;
-grant execute on function pms_my_role(), pms_sees_owner(uuid) to authenticated;
+-- True when the signed-in person is an admin and `owner` is an executive: the admin may change that
+-- executive's records as if they were their own (except the owner).
+create or replace function pms_manages(owner uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select pms_my_role() = 'admin' and exists (select 1 from profiles where id = owner and role = 'executive')
+$$;
+
+revoke all on function pms_my_role(), pms_sees_owner(uuid), pms_manages(uuid) from public, anon;
+grant execute on function pms_my_role(), pms_sees_owner(uuid), pms_manages(uuid) to authenticated;
+
+-- An admin may also file a task in an executive's project.
+create or replace function pms_can_file_task(pid uuid, task_assignee uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from projects p
+     where p.id = pid
+       and (p.user_id = auth.uid() or pms_manages(p.user_id)
+            or (p.assignee_id = auth.uid() and (task_assignee is null or task_assignee = p.user_id))))
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Read policies (insert / update / delete policies are unchanged, so viewing is read-only)
@@ -61,6 +81,65 @@ create policy "tasks select" on tasks for select to authenticated using (
   user_id = auth.uid() or assignee_id = auth.uid() or pms_sees_owner(user_id)
   or exists (select 1 from projects p where p.id = tasks.project_id
                 and p.assignee_id = auth.uid() and p.user_id = tasks.user_id));
+
+-- Write policies: an admin can change and delete executive-owned records. (Insert stays "you are the
+-- owner"; an admin's new task in an executive's project is allowed by pms_can_file_task and is the admin's own.)
+drop policy if exists "projects update" on projects;
+create policy "projects update" on projects for update to authenticated
+  using (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id))
+  with check (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id));
+drop policy if exists "projects delete" on projects;
+create policy "projects delete" on projects for delete to authenticated
+  using (user_id = auth.uid() or pms_manages(user_id));
+
+drop policy if exists "tasks update" on tasks;
+create policy "tasks update" on tasks for update to authenticated
+  using (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id)
+         or exists (select 1 from projects p where p.id = tasks.project_id
+                       and p.assignee_id = auth.uid() and p.user_id = tasks.user_id))
+  with check (user_id = auth.uid() or assignee_id = auth.uid() or pms_manages(user_id)
+         or exists (select 1 from projects p where p.id = tasks.project_id
+                       and p.assignee_id = auth.uid() and p.user_id = tasks.user_id));
+drop policy if exists "tasks delete" on tasks;
+create policy "tasks delete" on tasks for delete to authenticated
+  using (user_id = auth.uid() or pms_manages(user_id));
+
+-- The column guard: an admin managing an executive's record is treated like its owner (may change any
+-- column except the owner); everyone else keeps the limits from 0003/0004.
+create or replace function pms_guard() returns trigger language plpgsql as $$
+declare allowed text[];
+begin
+  if auth.uid() is null then return new; end if;
+  if new.user_id is distinct from old.user_id then
+    raise exception 'The owner of an item cannot be changed';
+  end if;
+  if auth.uid() <> old.user_id and not pms_manages(old.user_id) then
+    allowed := case tg_table_name when 'tasks' then array['status','notes','est_completion_date','status_type']
+                                  else array['status','notes','status_type'] end;
+    if new.assignee_id is null and old.assignee_id = auth.uid() then
+      allowed := allowed || array['assignee_id'];
+    end if;
+    if (to_jsonb(new) - allowed) is distinct from (to_jsonb(old) - allowed) then
+      raise exception 'Assignees can change only status, notes%',
+        case when tg_table_name = 'tasks' then ' and estimated completion date' else '' end;
+    end if;
+  elsif tg_table_name = 'tasks' then
+    if (to_jsonb(new)->>'project_id') is distinct from (to_jsonb(old)->>'project_id')
+       or ((to_jsonb(new)->>'assignee_id') is distinct from (to_jsonb(old)->>'assignee_id')
+           and (to_jsonb(new)->>'assignee_id') is not null) then
+      if not pms_can_file_task((to_jsonb(new)->>'project_id')::uuid, (to_jsonb(new)->>'assignee_id')::uuid) then
+        raise exception 'You can file a task only in a project you own or are assigned, and in a project you do not own you can give it only to the project owner';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- Activity: an admin also sees the log of the executive-owned records they manage (so the executive's
+-- changes and the admin's own edits show up for both).
+drop policy if exists "read activity of my items" on activity;
+create policy "read activity of my items" on activity for select to authenticated
+  using (owner_id = auth.uid() or assignee_id = auth.uid() or pms_manages(owner_id));
 
 -- Names: you can read the profile of anyone whose records you can see.
 drop policy if exists "read own or shared profiles" on profiles;
@@ -81,6 +160,7 @@ select p.*,
        (select count(*) from tasks t where t.project_id = p.id and t.closed_on is null)::int as open_tasks,
        (select count(*) from tasks t where t.project_id = p.id)::int as total_tasks,
        case when p.user_id = auth.uid() then 'owner'
+            when pms_manages(p.user_id) then 'manager'
             when p.assignee_id = auth.uid() then 'assignee'
             else 'viewer' end as role,
        coalesce(op.display_name, op.email) as owner_name,
@@ -108,6 +188,7 @@ select t.*,
        coalesce(pr.name, pms_project_name(t.project_id)) as project_name,
        pr.code as project_code,
        case when t.user_id = auth.uid() then 'owner'
+            when pms_manages(t.user_id) then 'manager'
             when t.assignee_id = auth.uid()
               or exists (select 1 from projects p2 where p2.id = t.project_id
                             and p2.assignee_id = auth.uid() and p2.user_id = t.user_id) then 'assignee'

@@ -8,24 +8,25 @@ import type { ActivityRow, Profile } from './types';
 
 // ---------- who an item is shared with ----------
 export type Scope = 'all' | 'mine' | 'to_me' | 'by_me' | 'others';
-type Shareable = { role: 'owner' | 'assignee' | 'viewer'; assignee_id: string | null; owner_name: string | null; assignee_name: string | null };
+type Shareable = { role: 'owner' | 'assignee' | 'manager' | 'viewer'; assignee_id: string | null; owner_name: string | null; assignee_name: string | null };
 
 export const inScope = (r: Shareable, scope: Scope) =>
   scope === 'all' ||
   (scope === 'mine' && r.role === 'owner' && !r.assignee_id) ||
   (scope === 'to_me' && r.role === 'assignee') ||
   (scope === 'by_me' && r.role === 'owner' && !!r.assignee_id) ||
-  (scope === 'others' && r.role === 'viewer');
+  (scope === 'others' && (r.role === 'viewer' || r.role === 'manager'));
 
 export const sharedLabel = (r: Shareable) =>
   r.role === 'viewer' ? `owned by ${r.owner_name ?? 'someone'} (view only)`
+  : r.role === 'manager' ? `owned by ${r.owner_name ?? 'someone'} (you can edit)`
   : r.role === 'assignee' ? `from ${r.owner_name ?? 'someone'}` : r.assignee_id ? `to ${r.assignee_name ?? 'someone'}` : '';
 
 export function ScopeChoice({ value, onChange, others }: { value: Scope; onChange: (s: Scope) => void; others?: boolean }) {
   return (
     <Choice label="Shared" value={value} onChange={onChange} items={[
       { v: 'all', t: 'Everything' }, { v: 'mine', t: 'Mine only' }, { v: 'to_me', t: 'Assigned to me' }, { v: 'by_me', t: 'Assigned by me' },
-      ...(others ? [{ v: 'others', t: "Others' (view only)" }] : []),
+      ...(others ? [{ v: 'others', t: "Others' records" }] : []),
     ] as { v: Scope; t: string }[]} />
   );
 }

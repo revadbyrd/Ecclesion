@@ -7,7 +7,7 @@ import { CodeBadge, dateError, dueText, isoToUs, usToIso } from './format';
 import { Choice, QuitForm, quitColumns, quitError, quitOf, s, type Quit } from './QuitForm';
 import { AssignField, type Person } from './share';
 import { supabase } from './supabase';
-import type { ProjectRow, TaskRow } from './types';
+import { isEditor, type ProjectRow, type TaskRow } from './types';
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -47,6 +47,10 @@ const confirm = (title: string, message: string, label: string, destructive: boo
 
 const personOf = (id: string | null, name: string | null): Person | null => (id ? { id, label: name ?? 'someone' } : null);
 
+function ManagerNote({ owner }: { owner: string | null }) {
+  return <Note><Text>This belongs to <Text style={{ fontWeight: '700' }}>{owner ?? 'an executive'}</Text>. As an admin you can change anything on it except who owns it.</Text></Note>;
+}
+
 function Note({ children }: { children: ReactNode }) {
   return <View style={{ backgroundColor: '#f3ecf9', borderRadius: 8, padding: 10, gap: 6 }}>{children}</View>;
 }
@@ -54,7 +58,7 @@ function Note({ children }: { children: ReactNode }) {
 type Common = { onClose: () => void; onSaved: () => Promise<void> };
 
 export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & { codes: Codes; project: ProjectRow }) {
-  const mine = p.role === 'owner';
+  const mine = isEditor(p);
   const [name, setName] = useState(p.name);
   const [notes, setNotes] = useState(p.notes ?? '');
   const [quit, setQuit] = useState<Quit>(quitOf(p));
@@ -107,6 +111,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
     return <ViewOnly title="View project" onClose={onClose} r={p} rows={[['Project', p.name], ['Status', p.status_caption], ['Notes', p.notes]]} />;
   return (
     <Sheet title="Edit project" onClose={onClose}>
+      {p.role === 'manager' && <ManagerNote owner={p.owner_name} />}
       {!mine && (
         <Note>
           <Text>Assigned to you by <Text style={{ fontWeight: '700' }}>{p.owner_name ?? 'someone'}</Text>. You can change the status and notes. Everything else is set by them.</Text>
@@ -130,7 +135,7 @@ export function ProjectEditor({ codes, project: p, onClose, onSaved }: Common & 
 
 export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   Common & { codes: Codes; projects: ProjectRow[]; task: TaskRow }) {
-  const mine = t.role === 'owner';
+  const mine = isEditor(t);
   const [title, setTitle] = useState(t.title);
   const [notes, setNotes] = useState(t.notes ?? '');
   const [projectId, setProjectId] = useState(t.project_id);
@@ -145,7 +150,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
   const ownProjects = projects.filter((p) => !p.is_done || p.id === t.project_id);
   const known = ownProjects.some((p) => p.id === t.project_id);
   const inProject = projects.find((p) => p.id === projectId);
-  const projectIsMine = !inProject || inProject.role === 'owner';
+  const projectIsMine = !inProject || isEditor(inProject);
 
   async function save() {
     if (mine) {
@@ -190,6 +195,7 @@ export function TaskEditor({ codes, projects, task: t, onClose, onSaved }:
       rows={[['Task', t.title], ['Project', t.project_name], ['Status', t.status_caption], ['Estimated completion', t.est_completion_date], ['Notes', t.notes]]} />;
   return (
     <Sheet title="Edit task" onClose={onClose}>
+      {t.role === 'manager' && <ManagerNote owner={t.owner_name} />}
       {!mine && (
         <Note>
           {t.assignee_id ? (

@@ -64,7 +64,7 @@ export function Tasks({ codes, projects, tasks, projectId, setProjectId, reload 
         <View style={{ gap: 10 }}>
           <Choice label="Project" value={projectId} onChange={setProjectId}
             items={[{ v: 'all', t: 'All projects' }, ...projects.map((p) => ({ v: p.id, t: `${p.code} ${p.name}` }))]} />
-          <ScopeChoice value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer')} />
+          <ScopeChoice value={scope} onChange={setScope} others={tasks.some((t) => t.role === 'viewer' || t.role === 'manager')} />
           <Choice label="Show" value={filter} onChange={setFilter}
             items={options(codes, 'PMS.TaskFilter').map((o) => ({ v: o.code, t: o.caption }))} />
           <Button title={adding ? 'Close' : '+ New task'} color={C.wine} onPress={() => setAdding(!adding)} />

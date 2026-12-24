@@ -6,8 +6,8 @@ import { C } from './theme';
 // Account screen: change your own password, or sign out.
 // The current password is checked first by signing in again.
 const ROLE_TEXT = {
-  executive: 'Executive. You can view every project and task. You can change only your own and ones assigned to you.',
-  admin: 'Admin. You can view your own records and every record an executive owns. You can change only your own and ones assigned to you.',
+  executive: 'Executive. You can view every project and task. You can change only your own and ones assigned to you; everyone else\'s opens view-only.',
+  admin: 'Admin. You can view and change your own records and every record an executive owns.',
   user: 'User. You see your own records and ones assigned to you.',
 } as const;
 

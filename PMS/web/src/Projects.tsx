@@ -51,7 +51,7 @@ export function Projects({ codes, projects, reload, openTasks }: Props) {
     <>
       <div className="toolbar">
         <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Close' : '+ New project'}</button>
-        <ScopeSelect value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer')} />
+        <ScopeSelect value={scope} onChange={setScope} others={projects.some((p) => p.role === 'viewer' || p.role === 'manager')} />
       </div>
       {adding && <form className="add card formcard" onSubmit={add}>
         <input placeholder="New project…" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
